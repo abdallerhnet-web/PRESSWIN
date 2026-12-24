@@ -1,0 +1,21 @@
+{
+  "name": "presswin",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "smoke": "bash scripts/smoke.sh",
+    "contract:test": "cargo test --manifest-path contracts/presswin-core/Cargo.toml",
+    "contract:build": "cargo build --release --target wasm32v1-none --manifest-path contracts/presswin-core/Cargo.toml"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "~6.0.3"
+  }
+}
