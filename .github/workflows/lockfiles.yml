@@ -1,0 +1,28 @@
+name: Generate lockfile (temporary)
+on:
+  push:
+    paths: [.github/workflows/lockfiles.yml]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          pnpm --filter @presswin/web add --lockfile-only @supabase/ssr '@supabase/supabase-js@^2.75.0'
+          pnpm --filter @presswin/web add --lockfile-only -D 'tsx@^4.20.0'
+          pnpm --filter @presswin/database add --lockfile-only -D 'tsx@^4.20.0' '@types/node@^22.0.0'
+          npm view @supabase/ssr version peerDependencies
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase --version
+      - run: |
+          for f in pnpm-lock.yaml apps/web/package.json packages/database/package.json; do
+            sha256sum "$f"; echo "BEGIN $f"; gzip -9c "$f" | base64 -w 200 | sed 's/^/B64:/'; echo "END $f"
+          done
