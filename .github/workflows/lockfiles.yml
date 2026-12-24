@@ -1,0 +1,28 @@
+name: Generate lockfiles (temporary)
+on:
+  push:
+    branches: [tmp/lockfiles]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --lockfile-only
+      - run: rustup update stable && rustup default stable
+      - run: cargo generate-lockfile --manifest-path contracts/presswin-core/Cargo.toml
+      - uses: stellar/stellar-cli@v30.0.1
+        with:
+          version: 30.0.1
+      - run: stellar contract build --help
+      - name: Print lockfiles
+        run: |
+          sha256sum pnpm-lock.yaml contracts/presswin-core/Cargo.lock
+          for f in pnpm-lock.yaml contracts/presswin-core/Cargo.lock; do
+            echo "BEGIN $f"; gzip -9c "$f" | base64 -w 200 | sed 's/^/B64:/'; echo "END $f"
+          done
