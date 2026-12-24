@@ -11,7 +11,7 @@ The contract is a skeleton that refuses every call.
 
 - Node.js 22+
 - pnpm 10 (`corepack enable`)
-- For the contract: Rust 1.91+ and `rustup target add wasm32v1-none`
+- For the contract: Rust 1.91+, `rustup target add wasm32v1-none` and [Stellar CLI](https://github.com/stellar/stellar-cli) 25.2.0+ (CI uses 30.0.1)
 
 ## Install and develop
 
