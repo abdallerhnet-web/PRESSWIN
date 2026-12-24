@@ -11,8 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Switch to --frozen-lockfile once pnpm-lock.yaml is committed.
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
@@ -26,6 +25,6 @@ jobs:
       - uses: stellar/stellar-cli@v30.0.1
         with:
           version: 30.0.1
-      - run: cargo check --all-targets --manifest-path contracts/presswin-core/Cargo.toml
-      - run: cargo test --manifest-path contracts/presswin-core/Cargo.toml
-      - run: stellar contract build --manifest-path contracts/presswin-core/Cargo.toml
+      - run: cargo check --locked --all-targets --manifest-path contracts/presswin-core/Cargo.toml
+      - run: cargo test --locked --manifest-path contracts/presswin-core/Cargo.toml
+      - run: stellar contract build --locked --manifest-path contracts/presswin-core/Cargo.toml
