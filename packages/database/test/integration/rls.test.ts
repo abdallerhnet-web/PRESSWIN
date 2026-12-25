@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { before, test } from "node:test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TABLE_COLUMNS } from "../../src/types";
+import { linkXIdentity } from "../support";
 
 const env = (name: string): string => {
   const value = process.env[name];
@@ -38,6 +39,8 @@ async function signUp(name: string, username = `${name}_${run}`): Promise<Person
 let owner: Person;
 let player: Person;
 let other: Person;
+let noX: Person;
+const xId = (name: string) => `${name}_${run}_id`;
 let organizerId: string;
 let giveawayId: string;
 let entryId: string;
@@ -51,6 +54,10 @@ before(async () => {
   owner = await signUp("owner");
   player = await signUp("player");
   other = await signUp("other", `owner_${run}`);
+  noX = await signUp("nox");
+  for (const [person, name] of [[owner, "owner"], [player, "player"], [other, "other"]] as const) {
+    linkXIdentity(person.id, xId(name), `${name}_x`, `${name} name`);
+  }
 });
 
 test("registration creates a profile and a taken username gets a fallback", async () => {
@@ -60,14 +67,27 @@ test("registration creates a profile and a taken username gets a fallback", asyn
   assert.match(theirs.data?.username ?? "", /^user_[0-9a-f]{24}$/);
 });
 
-test("users read and update only their own profile", async () => {
+test("an X identity fills the profile", async () => {
+  const mine = await player.db.from("profiles").select("x_user_id, x_username, display_name, avatar_url").single();
+  assert.deepEqual(mine.data, {
+    x_user_id: xId("player"), x_username: "player_x", display_name: "player name",
+    avatar_url: "https://pbs.twimg.com/a.jpg",
+  });
+});
+
+test("users read only their own profile and cannot edit or forge it", async () => {
   const rows = await player.db.from("profiles").select("id");
   assert.deepEqual(rows.data, [{ id: player.id }]);
-  const hijack = await player.db.from("profiles").update({ display_name: "x" }).eq("id", owner.id).select();
-  assert.deepEqual(hijack.data, []);
-  const own = await player.db.from("profiles").update({ display_name: "New" }).eq("id", player.id).select("display_name");
-  assert.deepEqual(own.data, [{ display_name: "New" }]);
+  for (const change of [{ display_name: "x" }, { x_user_id: "1" }, { x_username: "elon" }]) {
+    assert.ok((await player.db.from("profiles").update(change).eq("id", player.id)).error);
+  }
+  assert.ifError((await noX.db.auth.updateUser({ data: { user_name: "fake", provider_id: "1" } })).error);
+  assert.equal((await noX.db.from("profiles").select("x_user_id").single()).data?.x_user_id, null);
   assert.ok((await anon.from("profiles").select("id")).error);
+});
+
+test("an account without X cannot become an organizer", async () => {
+  assert.ok((await noX.db.from("organizers").insert({ user_id: noX.id, display_name: "No" })).error);
 });
 
 test("organizers manage only their own giveaways and drafts are private", async () => {
@@ -95,19 +115,24 @@ test("published giveaways are readable and their terms are locked", async () => 
   assert.ok((await owner.db.from("giveaways").update({ title: "Changed" }).eq("id", giveawayId)).error);
 });
 
-const entry = (user: Person) => ({
-  giveaway_id: giveawayId, user_id: user.id, social_platform: "email", social_user_id: user.id,
+const enter = (db: SupabaseClient) => db.rpc("enter_giveaway", { p_giveaway_id: giveawayId });
+const direct = (user: Person) => ({
+  giveaway_id: giveawayId, user_id: user.id, social_platform: "x", social_user_id: user.id,
 });
 
-test("one entry per user, only as yourself, and no edits afterwards", async () => {
-  const first = await player.db.from("entries").insert(entry(player)).select("id, entry_status").single();
-  assert.ifError(first.error);
-  assert.equal(first.data!.entry_status, "pending");
-  entryId = first.data!.id;
+test("one entry per X account, only through the function, and no edits", async () => {
+  assert.ok((await player.db.from("entries").insert(direct(player))).error, "direct inserts are closed");
+  assert.ok((await enter(anon)).error);
+  assert.ok((await enter(noX.db)).error);
+  assert.ok((await enter(owner.db)).error);
 
-  assert.equal((await player.db.from("entries").insert(entry(player))).error?.code, "23505");
-  assert.ok((await player.db.from("entries").insert(entry(other))).error);
-  assert.ok((await owner.db.from("entries").insert(entry(owner))).error);
+  const first = await enter(player.db);
+  assert.ifError(first.error);
+  entryId = first.data as string;
+  assert.equal((await enter(player.db)).error?.code, "23505");
+
+  const row = await player.db.from("entries").select("social_platform, social_user_id, entry_status").single();
+  assert.deepEqual(row.data, { social_platform: "x", social_user_id: xId("player"), entry_status: "pending" });
   assert.ok((await player.db.from("entries").update({ entry_status: "eligible" }).eq("id", entryId)).error);
   assert.ok((await player.db.from("entries").delete().eq("id", entryId)).error);
   assert.deepEqual((await other.db.from("entries").select("id")).data, []);
@@ -128,7 +153,8 @@ test("ordinary users cannot create or change draws or pick winners", async () =>
 
 test("frozen entries cannot change, even for the server", async () => {
   assert.ok((await admin.from("entries").delete().eq("id", entryId)).error);
-  assert.ok((await admin.from("entries").insert(entry(other))).error);
+  assert.ok((await admin.from("entries").insert(direct(other))).error);
+  assert.ok((await enter(other.db)).error);
 });
 
 test("live schema has the expected columns", async () => {

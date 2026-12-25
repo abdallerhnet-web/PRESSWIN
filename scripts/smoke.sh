@@ -17,7 +17,8 @@ check() {
   echo "$code $1"
   [ "$code" = "$2" ]
 }
-for route in / /explore /giveaway/example /create /how-it-works /login /register; do
+for route in / /explore /giveaway/example /create /how-it-works /login /terms /privacy; do
   check "$route" 200
 done
+check /register 307
 check /dashboard 307

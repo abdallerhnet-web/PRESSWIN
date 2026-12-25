@@ -1,7 +1,12 @@
-/** Drives the real forms of a running build (APP_URL) backed by a local Supabase. */
+/**
+ * Drives a running build (APP_URL) backed by a local Supabase. Real X login cannot run in tests,
+ * so the session comes from a local email user that is given an X identity in the database.
+ */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
+import { createServerClient } from "@supabase/ssr";
+import { linkXIdentity } from "../../../../packages/database/test/support";
 
 const app = process.env.APP_URL ?? "http://localhost:3000";
 const jar = new Map<string, string>();
@@ -46,30 +51,51 @@ async function submit(path: string, values: Record<string, string>): Promise<Res
 
 const location = (r: Response) => new URL(r.headers.get("location") ?? "", app).pathname;
 
-test("register, protected dashboard, logout and login", async () => {
+test("Continue with X starts an OAuth request with PKCE", async () => {
+  const started = await submit("/login", {});
+  assert.equal(started.status, 303);
+  const url = new URL(started.headers.get("location")!);
+  assert.equal(url.pathname, "/auth/v1/authorize");
+  assert.equal(url.searchParams.get("provider"), "x");
+  assert.equal(url.searchParams.get("redirect_to"), `${process.env.APP_URL}/auth/callback`);
+  assert.ok(url.searchParams.get("code_challenge"));
+
+  const provider = await fetch(url, { redirect: "manual" });
+  assert.equal(new URL(provider.headers.get("location")!).hostname, "x.com");
+});
+
+test("a failed callback returns to login", async () => {
+  const failed = await request("/auth/callback?error=access_denied");
+  assert.equal(location(failed), "/login");
+});
+
+test("protected dashboard, signed-in profile and logout", async () => {
   const id = randomUUID().slice(0, 8);
-  const account = { email: `web-${id}@example.com`, password: "correct-horse-battery" };
+  jar.clear();
 
   const blocked = await request("/dashboard");
   assert.equal(blocked.status, 307);
   assert.equal(location(blocked), "/login");
 
-  const registered = await submit("/register", { ...account, username: `web_${id}`, displayName: "Web Tester" });
-  assert.equal(registered.status, 303);
-  assert.equal(location(registered), "/dashboard");
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+      setAll: (list: { name: string; value: string }[]) => {
+        for (const { name, value } of list) jar.set(name, value);
+      },
+    },
+  });
+  const { data, error } = await supabase.auth.signUp({ email: `web-${id}@example.com`, password: "correct-horse-battery" });
+  assert.ifError(error);
+  linkXIdentity(data.user!.id, `${id}_id`, `web_${id}`, "Web Tester");
 
   const dashboard = await request("/dashboard");
   assert.equal(dashboard.status, 200);
-  assert.match(await dashboard.text(), new RegExp(`web_${id}`));
+  const html = await dashboard.text();
+  assert.match(html, /Web Tester/);
+  assert.ok(html.includes(`web_${id}`));
 
   const out = await submit("/dashboard", {});
   assert.equal(location(out), "/");
   assert.equal((await request("/dashboard")).status, 307);
-
-  const wrong = await submit("/login", { ...account, password: "wrong-password" });
-  assert.match(await wrong.text(), /Email or password is incorrect/);
-
-  const back = await submit("/login", account);
-  assert.equal(location(back), "/dashboard");
-  assert.equal((await request("/dashboard")).status, 200);
 });

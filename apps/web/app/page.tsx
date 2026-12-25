@@ -19,7 +19,7 @@ export default function HomePage() {
           Press. Enter. <span className="text-accent">Win.</span>
         </h1>
         <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-muted">
-          {BRAND.name} is building giveaways you can check for yourself. Enter with your social account, no wallet needed.
+          {BRAND.name} is building giveaways you can check for yourself. Enter with your X account, no wallet needed.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <ButtonLink href="/explore">Explore giveaways</ButtonLink>

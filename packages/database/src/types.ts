@@ -1,6 +1,9 @@
 /** Column lists mirror supabase/migrations. Tests fail if the two drift apart. */
 export const TABLE_COLUMNS = {
-  profiles: ["id", "username", "display_name", "avatar_url", "created_at", "updated_at"],
+  profiles: [
+    "id", "username", "display_name", "avatar_url", "created_at", "updated_at",
+    "x_user_id", "x_username",
+  ],
   organizers: ["id", "user_id", "display_name", "description", "created_at"],
   giveaways: [
     "id", "organizer_id", "title", "description", "prize_description", "prize_type", "prize_value",

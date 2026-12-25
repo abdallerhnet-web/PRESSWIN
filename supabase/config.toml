@@ -3,10 +3,19 @@ project_id = "presswin"
 
 [auth]
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000/auth/confirm"]
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
 enable_signup = true
 minimum_password_length = 8
 
+# Email sign-up exists only so local automated tests can make users.
+# Keep the Email provider OFF in the hosted project.
 [auth.email]
 enable_signup = true
 enable_confirmations = false
+
+# Placeholders so tests can check the X redirect. They are not real credentials.
+# Real X credentials are entered only in the hosted Supabase dashboard.
+[auth.external.x]
+enabled = true
+client_id = "local-test-client-id"
+secret = "local-test-client-secret"

@@ -4,8 +4,7 @@
 
 ## Status
 
-Tasks 001 and 002: foundation, database and email accounts. There is no giveaway creation UI, entry UI,
-X login, draw or payout.
+Tasks 001 to 003: foundation, database and X login. There is no giveaway creation UI, entry UI, draw or payout.
 The contract is a skeleton that refuses every call.
 
 ## Requirements
@@ -28,37 +27,39 @@ pnpm contract:build
 
 The app builds without environment variables; account pages then say they are not set up.
 
-## Supabase setup (hosted, works from a phone browser)
+## Supabase and X setup (hosted, works from a phone browser)
 
-1. Create a project at https://supabase.com/dashboard. Save the database password privately.
-2. **Migrations:** open SQL Editor, paste each file in `supabase/migrations/` in name order, and run it
-   once. With a computer you can instead run `supabase link --project-ref <ref>` then `supabase db push`.
-   Do not mix the two methods: SQL Editor runs are not recorded in the CLI migration history.
-3. **Keys:** copy the Project URL and the publishable key (Project Settings, API Keys).
-4. **Variables:** set these in `apps/web/.env.local`, or in your host's environment settings, then rebuild.
-   - `NEXT_PUBLIC_SUPABASE_URL`: the Project URL
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: the publishable key (never the secret or service_role key)
-   - `NEXT_PUBLIC_APP_URL`: the address of the app
-5. **Auth URLs** (Authentication, URL Configuration): set Site URL to the app address and add
-   `<app address>/auth/confirm` to Redirect URLs.
-6. **Email:** Supabase's built-in mailer is for testing only. It sends very few emails, and only to
-   members of your Supabase team. For a hackathon demo either turn off "Confirm email" (Authentication,
-   Email provider), which lets anyone register with an address they do not own, or add custom SMTP.
-   The default confirmation link must be opened in the same browser that registered.
+X is the only production login.
+
+1. **Supabase project:** create one at https://supabase.com/dashboard.
+2. **Migrations:** in SQL Editor, run each file in `supabase/migrations/` once, in name order.
+3. **Callback URL:** Authentication, Providers, X / Twitter (OAuth 2.0) shows
+   `https://<project-ref>.supabase.co/auth/v1/callback`.
+4. **X app:** at https://developer.x.com create an app and set up user authentication: type Web App,
+   that callback URL, website `<app address>`, terms `<app address>/terms`, privacy `<app address>/privacy`,
+   and turn on "Request email from users". Copy the OAuth 2.0 Client ID and Client Secret.
+5. **Supabase provider:** enable X / Twitter (OAuth 2.0), paste the Client ID and Secret, and turn on
+   "Allow users without email". The secret goes nowhere else.
+6. **Turn off the Email provider.** Otherwise accounts can be made through the API without X.
+7. **Auth URLs:** set Site URL to the app address and add `<app address>/auth/callback` to Redirect URLs.
+8. **App variables** (`apps/web/.env.local` or the host), then rebuild:
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key, never the secret key)
+   and `NEXT_PUBLIC_APP_URL`.
 
 ## Testing authentication
 
-Manual: register, check the dashboard shows your name, log out, confirm `/dashboard` sends you to
-`/login`, log in again. Then check the Table Editor shows one row in `profiles`.
+Manual: continue with X, check the dashboard shows your handle, log out, confirm `/dashboard` sends you
+to `/login`.
 
-Automated (Docker and Supabase CLI needed; CI runs this on every push):
+Automated (Docker, Supabase CLI and `psql` needed; CI runs this on every push):
 
 ```bash
 supabase start
 bash scripts/e2e.sh
 ```
 
-This tests a local Supabase, not your hosted project.
+This tests a local Supabase with email test users given X identities. It does not log in to real X and
+does not test your hosted project.
 
 ## Without a computer
 

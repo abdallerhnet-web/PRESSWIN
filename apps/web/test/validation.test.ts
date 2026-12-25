@@ -1,21 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseRegistration, safeNextPath } from "../lib/auth-validation";
+import { safeNextPath } from "../lib/auth-redirect";
 import { readSupabaseEnv } from "../lib/supabase/env";
-
-const form = (values: Record<string, string>) => {
-  const data = new FormData();
-  for (const [key, value] of Object.entries(values)) data.set(key, value);
-  return data;
-};
-
-test("registration input is validated", () => {
-  const good = { email: "a@example.com", password: "12345678", username: "Ada_1", displayName: "Ada" };
-  assert.deepEqual(parseRegistration(form(good)), { ...good, username: "ada_1" });
-  for (const bad of [{ email: "no" }, { password: "short" }, { username: "user_x" }, { displayName: "" }]) {
-    assert.ok("error" in parseRegistration(form({ ...good, ...bad })));
-  }
-});
 
 test("redirects stay on this site", () => {
   assert.equal(safeNextPath("/explore"), "/explore");

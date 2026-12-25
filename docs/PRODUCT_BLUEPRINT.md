@@ -1,7 +1,7 @@
 # Product blueprint
 
 PRESSWIN lets creators, communities and brands run giveaways whose prize and draw can be checked.
-Participants enter with a social account and need no wallet to enter.
+Participants log in with X, the only production login, and need no wallet to enter.
 
 ## Users
 - **Organizer:** funds a prize, sets rules, runs the campaign.
@@ -25,7 +25,7 @@ Each needs approval before it starts.
 ## Open decisions (needed early)
 1. **Claiming without a wallet.** Entry needs no wallet; an on-chain prize needs an address. Guide the
    winner to create one, or create embedded or passkey wallets?
-2. **First social provider.** Each has different API cost and rules on rewarding follows or reposts.
+2. **X follow or repost rules.** Not in the first version: each X API read is paid.
 3. **Prize assets.** XLM only, or also USDC (winners then need a trustline for classic accounts).
 4. **Legal scope.** Promotion and lottery rules differ by country and state. Get advice before real prizes.
 5. **Fees.** Who pays network fees at claim time.

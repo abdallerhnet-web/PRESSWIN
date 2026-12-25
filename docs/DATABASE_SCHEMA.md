@@ -4,7 +4,7 @@ Source of truth: `supabase/migrations/`. Ids are `uuid`, times are `timestamptz`
 
 | Table | Columns | Rules |
 | --- | --- | --- |
-| profiles | id (auth.users), username, display_name, avatar_url, created_at, updated_at | unique username; created by a trigger on sign-up |
+| profiles | id (auth.users), username, display_name, avatar_url, created_at, updated_at, x_user_id, x_username | unique x_user_id; X fields are copied from the X identity by trigger; `username` is an internal id |
 | organizers | id, user_id (profiles), display_name, description, created_at | one per user |
 | giveaways | id, organizer_id, title, description, prize_description, prize_type, prize_value, entry_start, entry_end, status, stellar_campaign_id, created_at, updated_at | entry_end > entry_start; prize_type is crypto, physical, digital or other |
 | entries | id, giveaway_id, user_id, social_platform, social_user_id, entry_status, created_at | unique (giveaway_id, user_id) and (giveaway_id, social_platform, social_user_id) |
@@ -20,10 +20,10 @@ Everything else is server-only. Published terms cannot be edited.
 ## Row Level Security
 | Table | Visitor | Signed-in user | Organizer (own) |
 | --- | --- | --- | --- |
-| profiles | none | read and update own | same |
-| organizers | read if published a giveaway | same | create, update, delete |
+| profiles | none | read own | same |
+| organizers | read if published a giveaway | same | create (X account needed), update, delete |
 | giveaways | read published | read published; cancelled ones they entered | create drafts, edit drafts, publish, cancel, delete drafts |
-| entries | none | read own; insert own email entry while open | read entries of own giveaways |
+| entries | none | read own; enter with `enter_giveaway(id)` while open | read entries of own giveaways |
 | draws | read for published | read for published | read only |
 
 - Nobody can update or delete an entry through the API. Organizers cannot enter their own giveaway.
@@ -33,6 +33,6 @@ Everything else is server-only. Published terms cannot be edited.
 ## Known limits
 - Account deletion is blocked for people with an entry in a frozen or finished giveaway, and for
   organizers with giveaways.
-- Email accounts are easy to create in bulk. One entry per account is not one entry per person.
+- One entry per X account is not one entry per person. Bot accounts are possible.
 - Organizers can cancel an open giveaway. That changes once prizes are escrowed.
 - Organizer `user_id` (a random id) is readable for organizers with published giveaways.

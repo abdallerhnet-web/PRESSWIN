@@ -20,6 +20,9 @@ test("migrations declare exactly the columns the code expects", () => {
       .split("\n")
       .map((line) => line.match(/^  ([a-z_]+) /)?.[1])
       .filter((name): name is string => !!name && !["constraint", "unique", "check", "foreign"].includes(name));
+    for (const [, added] of sql.matchAll(new RegExp(`alter table public\\.${table}\\s+(add column [^;]*);`, "g"))) {
+      for (const [, name] of added!.matchAll(/add column ([a-z_]+)/g)) columns.push(name!);
+    }
     assert.deepEqual(columns, [...TABLE_COLUMNS[table]], table);
   }
 });

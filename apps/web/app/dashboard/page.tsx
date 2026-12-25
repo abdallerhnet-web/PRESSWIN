@@ -18,9 +18,9 @@ export default async function DashboardPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("username, display_name")
+    .select("display_name, x_username")
     .eq("id", auth.user.id)
-    .maybeSingle<{ username: string; display_name: string }>();
+    .maybeSingle<{ display_name: string; x_username: string | null }>();
 
   return (
     <PageShell title="Dashboard" intro="Campaign management is not available yet.">
@@ -28,7 +28,11 @@ export default async function DashboardPage() {
         {profile ? (
           <>
             <h2 className="text-lg font-semibold">{profile.display_name}</h2>
-            <p className="text-sm text-muted">@{profile.username}</p>
+            {profile.x_username ? (
+              <p className="text-sm text-muted">@{profile.x_username}</p>
+            ) : (
+              <p role="alert" className="text-sm">No X account is linked. Log out, then continue with X.</p>
+            )}
           </>
         ) : (
           <p role="alert" className="text-sm">Your profile could not be loaded. Try again shortly.</p>

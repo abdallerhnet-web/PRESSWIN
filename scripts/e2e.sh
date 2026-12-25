@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 eval "$(supabase status -o env)"
-export API_URL ANON_KEY SERVICE_ROLE_KEY
+export API_URL ANON_KEY SERVICE_ROLE_KEY DB_URL
 pnpm --filter @presswin/database test:integration
 
 export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"

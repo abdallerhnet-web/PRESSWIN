@@ -5,7 +5,7 @@ export const DRAW_STEPS = [
   },
   {
     title: "Collect entries",
-    body: "People enter with a social account. No crypto wallet is needed to enter.",
+    body: "People enter with their X account. No crypto wallet is needed to enter.",
   },
   {
     title: "Freeze the list",
