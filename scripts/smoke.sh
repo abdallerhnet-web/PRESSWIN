@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the built app and checks that every Task 001 route returns HTTP 200.
+# Starts the built app and checks that public routes load and the dashboard is guarded.
 set -euo pipefail
 cd "$(dirname "$0")/../apps/web"
 PORT="${PORT:-3123}"
@@ -12,8 +12,12 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 
-for route in / /explore /giveaway/example /create /dashboard /how-it-works; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT$route")
-  echo "$code $route"
-  [ "$code" = "200" ]
+check() {
+  code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT$1")
+  echo "$code $1"
+  [ "$code" = "$2" ]
+}
+for route in / /explore /giveaway/example /create /how-it-works /login /register; do
+  check "$route" 200
 done
+check /dashboard 307

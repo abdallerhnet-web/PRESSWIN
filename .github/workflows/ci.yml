@@ -16,6 +16,21 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm smoke
+  accounts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      # Applies every migration to a fresh local database.
+      - run: supabase start
+      - run: bash scripts/e2e.sh
   contract:
     runs-on: ubuntu-latest
     steps:

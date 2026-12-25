@@ -1,13 +1,42 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/empty-state";
+import { redirect } from "next/navigation";
+import { logout } from "@/app/auth/actions";
 import { PageShell } from "@/components/page-shell";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Organizer dashboard" };
+export const metadata: Metadata = { title: "Dashboard" };
+export const dynamic = "force-dynamic";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  // proxy.ts already redirects; this check keeps the page safe without it.
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) redirect("/login");
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/login?next=/dashboard");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("username, display_name")
+    .eq("id", auth.user.id)
+    .maybeSingle<{ username: string; display_name: string }>();
+
   return (
-    <PageShell title="Organizer dashboard" intro="Manage campaigns, entries and payouts.">
-      <EmptyState title="Coming soon" body="Sign-in and campaign management are not available yet." />
+    <PageShell title="Dashboard" intro="Campaign management is not available yet.">
+      <Card className="max-w-md">
+        {profile ? (
+          <>
+            <h2 className="text-lg font-semibold">{profile.display_name}</h2>
+            <p className="text-sm text-muted">@{profile.username}</p>
+          </>
+        ) : (
+          <p role="alert" className="text-sm">Your profile could not be loaded. Try again shortly.</p>
+        )}
+        <form action={logout} className="mt-6">
+          <button type="submit" className={buttonVariants({ variant: "outline" })}>Log out</button>
+        </form>
+      </Card>
     </PageShell>
   );
 }

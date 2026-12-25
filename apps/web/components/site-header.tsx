@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/create", label: "Create" },
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/login", label: "Log in" },
 ] as const;
 
 export function SiteHeader() {

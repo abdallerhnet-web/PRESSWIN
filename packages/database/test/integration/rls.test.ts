@@ -1,0 +1,147 @@
+/**
+ * Runs against a real Supabase stack with email confirmation off (`supabase start`).
+ * Needs API_URL, ANON_KEY and SERVICE_ROLE_KEY. Never point this at production data.
+ */
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { before, test } from "node:test";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { TABLE_COLUMNS } from "../../src/types";
+
+const env = (name: string): string => {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required`);
+  return value;
+};
+const url = env("API_URL");
+if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) throw new Error("Refusing to run against a non-local database");
+
+const client = (key: string) => createClient(url, key, { auth: { persistSession: false } });
+const anon = client(env("ANON_KEY"));
+const admin = client(env("SERVICE_ROLE_KEY"));
+const run = randomUUID().slice(0, 8);
+const password = "correct-horse-battery";
+
+interface Person { db: SupabaseClient; id: string; email: string }
+
+async function signUp(name: string, username = `${name}_${run}`): Promise<Person> {
+  const db = client(env("ANON_KEY"));
+  const email = `${name}-${run}@example.com`;
+  const { data, error } = await db.auth.signUp({
+    email, password, options: { data: { username, display_name: name } },
+  });
+  assert.ifError(error);
+  assert.ok(data.session && data.user, "expected a session (confirmations must be off)");
+  return { db, id: data.user.id, email };
+}
+
+let owner: Person;
+let player: Person;
+let other: Person;
+let organizerId: string;
+let giveawayId: string;
+let entryId: string;
+
+const window = () => ({
+  entry_start: new Date(Date.now() - 3_600_000).toISOString(),
+  entry_end: new Date(Date.now() + 3_600_000).toISOString(),
+});
+
+before(async () => {
+  owner = await signUp("owner");
+  player = await signUp("player");
+  other = await signUp("other", `owner_${run}`);
+});
+
+test("registration creates a profile and a taken username gets a fallback", async () => {
+  const mine = await owner.db.from("profiles").select("username").single();
+  assert.equal(mine.data?.username, `owner_${run}`);
+  const theirs = await other.db.from("profiles").select("username").single();
+  assert.match(theirs.data?.username ?? "", /^user_[0-9a-f]{24}$/);
+});
+
+test("users read and update only their own profile", async () => {
+  const rows = await player.db.from("profiles").select("id");
+  assert.deepEqual(rows.data, [{ id: player.id }]);
+  const hijack = await player.db.from("profiles").update({ display_name: "x" }).eq("id", owner.id).select();
+  assert.deepEqual(hijack.data, []);
+  const own = await player.db.from("profiles").update({ display_name: "New" }).eq("id", player.id).select("display_name");
+  assert.deepEqual(own.data, [{ display_name: "New" }]);
+  assert.ok((await anon.from("profiles").select("id")).error);
+});
+
+test("organizers manage only their own giveaways and drafts are private", async () => {
+  const org = await owner.db.from("organizers").insert({ user_id: owner.id, display_name: "Org" }).select("id").single();
+  assert.ifError(org.error);
+  organizerId = org.data!.id;
+  const made = await owner.db.from("giveaways").insert({
+    organizer_id: organizerId, title: "Test giveaway", prize_description: "A prize", prize_type: "other", ...window(),
+  }).select("id").single();
+  assert.ifError(made.error);
+  giveawayId = made.data!.id;
+
+  assert.deepEqual((await anon.from("giveaways").select("id").eq("id", giveawayId)).data, []);
+  const forged = await player.db.from("giveaways").insert({
+    organizer_id: organizerId, title: "Forged", prize_description: "x", prize_type: "other", ...window(),
+  });
+  assert.ok(forged.error);
+  assert.deepEqual((await player.db.from("giveaways").update({ title: "Hacked" }).eq("id", giveawayId).select()).data, []);
+  assert.ok((await owner.db.from("giveaways").update({ status: "drawn" }).eq("id", giveawayId)).error);
+});
+
+test("published giveaways are readable and their terms are locked", async () => {
+  assert.ifError((await owner.db.from("giveaways").update({ status: "open" }).eq("id", giveawayId)).error);
+  assert.equal((await anon.from("giveaways").select("id").eq("id", giveawayId)).data?.length, 1);
+  assert.ok((await owner.db.from("giveaways").update({ title: "Changed" }).eq("id", giveawayId)).error);
+});
+
+const entry = (user: Person) => ({
+  giveaway_id: giveawayId, user_id: user.id, social_platform: "email", social_user_id: user.id,
+});
+
+test("one entry per user, only as yourself, and no edits afterwards", async () => {
+  const first = await player.db.from("entries").insert(entry(player)).select("id, entry_status").single();
+  assert.ifError(first.error);
+  assert.equal(first.data!.entry_status, "pending");
+  entryId = first.data!.id;
+
+  assert.equal((await player.db.from("entries").insert(entry(player))).error?.code, "23505");
+  assert.ok((await player.db.from("entries").insert(entry(other))).error);
+  assert.ok((await owner.db.from("entries").insert(entry(owner))).error);
+  assert.ok((await player.db.from("entries").update({ entry_status: "eligible" }).eq("id", entryId)).error);
+  assert.ok((await player.db.from("entries").delete().eq("id", entryId)).error);
+  assert.deepEqual((await other.db.from("entries").select("id")).data, []);
+  assert.equal((await owner.db.from("entries").select("id")).data?.length, 1);
+});
+
+test("ordinary users cannot create or change draws or pick winners", async () => {
+  const draw = { giveaway_id: giveawayId, entries_snapshot_hash: "a".repeat(64) };
+  assert.ok((await player.db.from("draws").insert(draw)).error);
+  assert.ok((await owner.db.from("draws").insert(draw)).error);
+
+  assert.ifError((await admin.from("giveaways").update({ status: "frozen" }).eq("id", giveawayId)).error);
+  assert.ifError((await admin.from("draws").insert(draw)).error);
+  assert.ok((await player.db.from("draws").update({ winner_entry_id: entryId }).eq("giveaway_id", giveawayId)).error);
+  assert.ok((await owner.db.from("draws").delete().eq("giveaway_id", giveawayId)).error);
+  assert.equal((await anon.from("draws").select("winner_entry_id").eq("giveaway_id", giveawayId)).data?.[0]?.winner_entry_id, null);
+});
+
+test("frozen entries cannot change, even for the server", async () => {
+  assert.ok((await admin.from("entries").delete().eq("id", entryId)).error);
+  assert.ok((await admin.from("entries").insert(entry(other))).error);
+});
+
+test("live schema has the expected columns", async () => {
+  for (const [table, columns] of Object.entries(TABLE_COLUMNS)) {
+    const { error } = await admin.from(table).select(columns.join(",")).limit(1);
+    assert.ifError(error);
+  }
+});
+
+test("wrong password is rejected and logout ends the session", async () => {
+  const db = client(env("ANON_KEY"));
+  assert.ok((await db.auth.signInWithPassword({ email: player.email, password: "wrong-password" })).error);
+  assert.ifError((await db.auth.signInWithPassword({ email: player.email, password })).error);
+  assert.ifError((await db.auth.signOut()).error);
+  assert.equal((await db.auth.getSession()).data.session, null);
+});

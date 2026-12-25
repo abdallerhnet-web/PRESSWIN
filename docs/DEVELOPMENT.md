@@ -4,7 +4,8 @@
 
 ## Status
 
-Task 001 (foundation) only. There is no sign-in, database, giveaway creation, entry, draw or payout.
+Tasks 001 and 002: foundation, database and email accounts. There is no giveaway creation UI, entry UI,
+X login, draw or payout.
 The contract is a skeleton that refuses every call.
 
 ## Requirements
@@ -25,7 +26,39 @@ pnpm contract:test
 pnpm contract:build
 ```
 
-No environment variables are needed yet. Later, copy `.env.example` to `apps/web/.env.local`.
+The app builds without environment variables; account pages then say they are not set up.
+
+## Supabase setup (hosted, works from a phone browser)
+
+1. Create a project at https://supabase.com/dashboard. Save the database password privately.
+2. **Migrations:** open SQL Editor, paste each file in `supabase/migrations/` in name order, and run it
+   once. With a computer you can instead run `supabase link --project-ref <ref>` then `supabase db push`.
+   Do not mix the two methods: SQL Editor runs are not recorded in the CLI migration history.
+3. **Keys:** copy the Project URL and the publishable key (Project Settings, API Keys).
+4. **Variables:** set these in `apps/web/.env.local`, or in your host's environment settings, then rebuild.
+   - `NEXT_PUBLIC_SUPABASE_URL`: the Project URL
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: the publishable key (never the secret or service_role key)
+   - `NEXT_PUBLIC_APP_URL`: the address of the app
+5. **Auth URLs** (Authentication, URL Configuration): set Site URL to the app address and add
+   `<app address>/auth/confirm` to Redirect URLs.
+6. **Email:** Supabase's built-in mailer is for testing only. It sends very few emails, and only to
+   members of your Supabase team. For a hackathon demo either turn off "Confirm email" (Authentication,
+   Email provider), which lets anyone register with an address they do not own, or add custom SMTP.
+   The default confirmation link must be opened in the same browser that registered.
+
+## Testing authentication
+
+Manual: register, check the dashboard shows your name, log out, confirm `/dashboard` sends you to
+`/login`, log in again. Then check the Table Editor shows one row in `profiles`.
+
+Automated (Docker and Supabase CLI needed; CI runs this on every push):
+
+```bash
+supabase start
+bash scripts/e2e.sh
+```
+
+This tests a local Supabase, not your hosted project.
 
 ## Without a computer
 

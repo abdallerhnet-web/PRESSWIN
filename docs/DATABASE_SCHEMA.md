@@ -1,23 +1,38 @@
-# Database schema (planned)
+# Database schema
 
-No migrations exist yet; they belong to Task 002. All tables use `uuid` ids, `timestamptz` times
-and `numeric(39,0)` for base-unit amounts. Row Level Security is enabled on every table, deny by default.
+Source of truth: `supabase/migrations/`. Ids are `uuid`, times are `timestamptz`.
 
-| Table | Key columns | Constraints |
+| Table | Columns | Rules |
 | --- | --- | --- |
-| users | id (= auth.users.id), display_name, avatar_url, provider | |
-| organizers | id, user_id, name, slug, verified_at | unique slug |
-| giveaways | id, organizer_id, title, description, status, opens_at, closes_at, claim_deadline, winner_count | closes_at > opens_at; claim_deadline > closes_at; winner_count > 0 |
-| prizes | id, giveaway_id, position, asset_code, asset_issuer, amount | unique (giveaway_id, position); amount > 0 |
-| entries | id, giveaway_id, user_id, status, rejection_reason | unique (giveaway_id, user_id) |
-| draws | id, giveaway_id, snapshot_hash, entry_count, randomness_round, randomness_signature, frozen_at, finalized_at | unique giveaway_id |
-| winners | id, draw_id, entry_id, position, claim_status, claim_address | unique (draw_id, position), unique (draw_id, entry_id) |
-| transactions | id, giveaway_id, kind, status, network, hash | unique (network, hash) |
-| audit_events | id, giveaway_id, actor_id, action, metadata | append-only |
+| profiles | id (auth.users), username, display_name, avatar_url, created_at, updated_at | unique username; created by a trigger on sign-up |
+| organizers | id, user_id (profiles), display_name, description, created_at | one per user |
+| giveaways | id, organizer_id, title, description, prize_description, prize_type, prize_value, entry_start, entry_end, status, stellar_campaign_id, created_at, updated_at | entry_end > entry_start; prize_type is crypto, physical, digital or other |
+| entries | id, giveaway_id, user_id, social_platform, social_user_id, entry_status, created_at | unique (giveaway_id, user_id) and (giveaway_id, social_platform, social_user_id) |
+| draws | id, giveaway_id, entries_snapshot_hash, randomness_reference, randomness_proof, winner_entry_id, status, created_at | one per giveaway; winner must belong to it |
 
-## Access rules
-- Public can read published giveaways and prizes.
-- Users can read their own entries. Entry inserts go through server code that checks timing and rules.
-- Organizers can read their own campaigns, with minimal participant data.
-- Only the server writes draws, winners, transactions and audit events.
-- A trigger rejects entry changes once a giveaway is frozen.
+`prize_value` has no currency yet. Decide the unit before showing it to users.
+
+## Status
+`draft, awaiting_funding, open, frozen, drawn, completed, cancelled`. "Published" means open,
+frozen, drawn or completed. Organizers may move draft to open or cancelled, and open to cancelled.
+Everything else is server-only. Published terms cannot be edited.
+
+## Row Level Security
+| Table | Visitor | Signed-in user | Organizer (own) |
+| --- | --- | --- | --- |
+| profiles | none | read and update own | same |
+| organizers | read if published a giveaway | same | create, update, delete |
+| giveaways | read published | read published; cancelled ones they entered | create drafts, edit drafts, publish, cancel, delete drafts |
+| entries | none | read own; insert own email entry while open | read entries of own giveaways |
+| draws | read for published | read for published | read only |
+
+- Nobody can update or delete an entry through the API. Organizers cannot enter their own giveaway.
+- Only the server (secret key, bypasses RLS) writes draws. No app code does yet.
+- A trigger blocks entry changes once a giveaway is frozen, drawn or completed, including server changes.
+
+## Known limits
+- Account deletion is blocked for people with an entry in a frozen or finished giveaway, and for
+  organizers with giveaways.
+- Email accounts are easy to create in bulk. One entry per account is not one entry per person.
+- Organizers can cancel an open giveaway. That changes once prizes are escrowed.
+- Organizer `user_id` (a random id) is readable for organizers with published giveaways.
