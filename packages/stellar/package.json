@@ -12,6 +12,7 @@
     "test:testnet": "tsx test/testnet.ts"
   },
   "devDependencies": {
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   },
   "dependencies": {
