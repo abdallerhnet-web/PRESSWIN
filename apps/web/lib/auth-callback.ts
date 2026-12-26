@@ -47,7 +47,7 @@ export function scrub(value: unknown): string | undefined {
   return value
     .replace(/[\r\n\t]+/g, " ")
     .replace(/(code|access_token|refresh_token|token|secret|verifier|state)=[^&\s]+/gi, "$1=[redacted]")
-    .replace(/[A-Za-z0-9+/_.~-]{24,}/g, (word) => (/^[a-z_]+$/.test(word) ? word : "[redacted]"))
+    .replace(/[A-Za-z0-9+/_.~-]{24,}/g, (word) => (/^[A-Za-z_]+$/.test(word) ? word : "[redacted]"))
     .slice(0, 200);
 }
 

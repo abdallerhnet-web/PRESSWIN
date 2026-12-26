@@ -57,6 +57,7 @@ test("logs and login references are safe", () => {
   const secret = "eyJhbGciOiJIUzI1NiJ9.payload.signature";
   const cleaned = scrub(`bad code=12345 token ${secret}\nnext`)!;
   assert.ok(!cleaned.includes("12345") && !cleaned.includes(secret) && !cleaned.includes("\n"));
+  assert.equal(scrub("AuthPKCECodeVerifierMissingError"), "AuthPKCECodeVerifierMissingError");
   assert.equal(toLoginErrorRef("<script>"), "X-UNKNOWN");
   assert.equal(toLoginErrorRef("toString"), "X-UNKNOWN");
 });
