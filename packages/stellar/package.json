@@ -8,7 +8,8 @@
     "./campaign": "./src/campaign.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test:testnet": "tsx test/testnet.ts"
   },
   "devDependencies": {
     "typescript": "~6.0.3"
