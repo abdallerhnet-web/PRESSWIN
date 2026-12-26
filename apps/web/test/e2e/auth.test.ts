@@ -68,6 +68,7 @@ test("a failed callback returns to login", async () => {
   const failed = await request("/auth/callback?error=access_denied");
   assert.equal(location(failed), "/login");
 
+  jar.clear(); // the test above left a login cookie behind
   const noCode = await request("/auth/callback");
   assert.match(noCode.headers.get("location")!, /error=X-NOCODE/);
 
