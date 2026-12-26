@@ -1,0 +1,18 @@
+# Temporary: prints the lockfile change for new dependencies.
+name: lockfile
+on:
+  push:
+    paths: [".github/workflows/lockfile.yml"]
+permissions:
+  contents: read
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --lockfile-only --ignore-scripts
+      - run: git diff pnpm-lock.yaml | base64 -w 200 | sed 's/^/LOCK /'
