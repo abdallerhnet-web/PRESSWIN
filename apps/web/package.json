@@ -12,6 +12,7 @@
     "test:e2e": "tsx --test test/e2e/*.test.ts"
   },
   "dependencies": {
+    "@albedo-link/intent": "0.13.0",
     "@presswin/draw-engine": "workspace:*",
     "@presswin/shared": "workspace:*",
     "@presswin/stellar": "workspace:*",
