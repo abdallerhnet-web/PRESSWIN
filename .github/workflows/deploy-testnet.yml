@@ -1,0 +1,31 @@
+# Deploys the contract to testnet for the operator named in
+# contracts/testnet-operator.txt (a public key). No repository secrets are used:
+# a throwaway account pays for the deployment and gets no control over it.
+name: deploy testnet
+on:
+  workflow_dispatch:
+  push:
+    paths: ["contracts/testnet-operator.txt"]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable && rustup target add wasm32v1-none
+      - uses: stellar/stellar-cli@v30.0.1
+      - run: stellar contract build --locked --manifest-path contracts/presswin-core/Cargo.toml
+      - name: Deploy
+        run: |
+          set -euo pipefail
+          OPERATOR=$(tr -d '[:space:]' < contracts/testnet-operator.txt)
+          [[ "$OPERATOR" =~ ^G[A-Z2-7]{55}$ ]] || { echo "Not a public key"; exit 1; }
+          DRAND_KEY=$(sed -n 's/^  DRAND_KEY: //p' .github/workflows/testnet-check.yml)
+          stellar keys generate deployer --network testnet --fund
+          TOKEN=$(stellar contract id asset --asset native --network testnet)
+          ID=$(stellar contract deploy --wasm contracts/presswin-core/target/wasm32v1-none/release/presswin_core.wasm \
+            --source deployer --network testnet -- --operator "$OPERATOR" --token "$TOKEN" \
+            --drand_key "$DRAND_KEY" --drand_genesis 1692803367 --drand_period 3)
+          echo "PRESSWIN_CONTRACT_ID=$ID" | tee -a "$GITHUB_STEP_SUMMARY"
