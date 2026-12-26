@@ -1,6 +1,6 @@
 //! drand quicknet verification and winner derivation.
 use soroban_sdk::{
-    crypto::bls12_381::{G1Affine, G2Affine},
+    crypto::bls12_381::{Bls12381G1Affine, Bls12381G2Affine},
     vec,
     xdr::ToXdr,
     Bytes, BytesN, Env,
@@ -42,11 +42,11 @@ pub fn verify(env: &Env, public_key: &BytesN<192>, round: u64, signature: &Bytes
         .into();
     let hashed = bls.hash_to_g1(&message.into(), &Bytes::from_slice(env, DST));
     bls.pairing_check(
-        vec![env, G1Affine::from_bytes(signature.clone()), hashed],
+        vec![env, Bls12381G1Affine::from_bytes(signature.clone()), hashed],
         vec![
             env,
-            G2Affine::from_bytes(BytesN::from_array(env, &NEG_G2)),
-            G2Affine::from_bytes(public_key.clone()),
+            Bls12381G2Affine::from_bytes(BytesN::from_array(env, &NEG_G2)),
+            Bls12381G2Affine::from_bytes(public_key.clone()),
         ],
     )
 }
