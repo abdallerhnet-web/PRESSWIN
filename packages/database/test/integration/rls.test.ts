@@ -164,6 +164,41 @@ test("live schema has the expected columns", async () => {
   }
 });
 
+const publish = (db: SupabaseClient, entry_end = window().entry_end) =>
+  db.rpc("create_giveaway", {
+    p_title: "  Published ", p_description: "", p_prize_description: "A prize", p_prize_type: "other",
+    p_entry_end: entry_end,
+  });
+
+test("create_giveaway is all or nothing and needs an X account", async () => {
+  assert.ok((await publish(anon)).error);
+  assert.ok((await publish(noX.db)).error);
+  assert.ok((await publish(other.db, new Date(Date.now() - 1000).toISOString())).error);
+  assert.deepEqual((await admin.from("organizers").select("id").eq("user_id", other.id)).data, []);
+
+  const made = await publish(other.db);
+  assert.ifError(made.error);
+  const seen = await anon.from("giveaways").select("title, status").eq("id", made.data as string).single();
+  assert.deepEqual(seen.data, { title: "Published", status: "open" });
+  assert.ifError((await publish(other.db)).error);
+  assert.equal((await admin.from("organizers").select("id").eq("user_id", other.id)).data?.length, 1);
+});
+
+test("only the organizer lists participants, and closed giveaways refuse entries", async () => {
+  const id = (await publish(other.db, new Date(Date.now() + 4000).toISOString())).data as string;
+  const list = (db: SupabaseClient) => db.rpc("list_participants", { p_giveaway_id: id });
+  assert.ifError((await player.db.rpc("enter_giveaway", { p_giveaway_id: id })).error);
+
+  const mine = await list(other.db);
+  assert.ifError(mine.error);
+  assert.deepEqual((mine.data as { x_username: string }[]).map((p) => p.x_username), ["player_x"]);
+  for (const db of [player.db, owner.db, anon]) assert.ok((await list(db)).error);
+
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+  const late = await owner.db.rpc("enter_giveaway", { p_giveaway_id: id });
+  assert.match(late.error?.message ?? "", /not accepting/);
+});
+
 test("wrong password is rejected and logout ends the session", async () => {
   const db = client(env("ANON_KEY"));
   assert.ok((await db.auth.signInWithPassword({ email: player.email, password: "wrong-password" })).error);

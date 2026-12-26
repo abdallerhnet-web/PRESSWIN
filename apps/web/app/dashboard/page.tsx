@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logout } from "@/app/auth/actions";
 import { PageShell } from "@/components/page-shell";
-import { buttonVariants } from "@/components/ui/button";
+import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -22,8 +23,17 @@ export default async function DashboardPage() {
     .eq("id", auth.user.id)
     .maybeSingle<{ display_name: string; x_username: string | null }>();
 
+  const organizer = await supabase.from("organizers").select("id").eq("user_id", auth.user.id)
+    .maybeSingle<{ id: string }>();
+  const mine = organizer.data
+    ? await supabase.from("giveaways").select("id, title, entries(count)").eq("organizer_id", organizer.data.id)
+        .order("created_at", { ascending: false })
+        .returns<{ id: string; title: string; entries: { count: number }[] }[]>()
+    : null;
+  const failed = Boolean(organizer.error || mine?.error);
+
   return (
-    <PageShell title="Dashboard" intro="Campaign management is not available yet.">
+    <PageShell title="Dashboard" intro="Your giveaways and their participants.">
       <Card className="max-w-md">
         {profile ? (
           <>
@@ -41,6 +51,29 @@ export default async function DashboardPage() {
           <button type="submit" className={buttonVariants({ variant: "outline" })}>Log out</button>
         </form>
       </Card>
+
+      <section className="mt-10 max-w-md">
+        <h2 className="text-lg font-semibold">Your giveaways</h2>
+        {failed ? (
+          <p role="alert" className="mt-3 text-sm">Your giveaways could not be loaded. Try again shortly.</p>
+        ) : !mine?.data?.length ? (
+          <p className="mt-3 text-sm text-muted">You have not published any yet.</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-3">
+            {mine.data.map((g) => (
+              <li key={g.id}>
+                <Link href={`/dashboard/${g.id}`}>
+                  <Card className="break-words hover:border-accent/50">
+                    <p className="font-semibold">{g.title}</p>
+                    <p className="text-sm text-muted">{`Entries: ${g.entries[0]?.count ?? 0}`}</p>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ButtonLink href="/create" className="mt-4">Create a giveaway</ButtonLink>
+      </section>
     </PageShell>
   );
 }

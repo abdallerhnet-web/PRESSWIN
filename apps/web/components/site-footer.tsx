@@ -7,7 +7,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-5 py-8 text-sm text-muted">
         <p className="font-semibold text-foreground">{BRAND.name}</p>
         <p>{BRAND.tagline}</p>
-        <p className="mt-2">In development. No live giveaways or real funds yet.</p>
+        <p className="mt-2">In development. PRESSWIN does not hold or pay out any prize funds yet.</p>
         <p className="mt-2 flex gap-4">
           <Link href="/terms" className="flex min-h-11 items-center underline">Terms</Link>
           <Link href="/privacy" className="flex min-h-11 items-center underline">Privacy</Link>

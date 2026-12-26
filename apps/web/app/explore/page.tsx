@@ -10,12 +10,14 @@ export const metadata: Metadata = { title: "Explore" };
 export default async function ExplorePage() {
   const giveaways = await listGiveaways();
   return (
-    <PageShell title="Explore giveaways" intro="Open campaigns will be listed here.">
-      {giveaways.length === 0 ? (
+    <PageShell title="Explore giveaways" intro="Enter open giveaways with your X account.">
+      {giveaways === null ? (
+        <EmptyState title="Could not load giveaways" body="Try again shortly." />
+      ) : giveaways.length === 0 ? (
         <EmptyState
           title="No giveaways yet"
-          body="Giveaways are not live yet."
-          action={<ButtonLink href="/how-it-works" variant="outline">How it will work</ButtonLink>}
+          body="Be the first to publish one."
+          action={<ButtonLink href="/create" variant="outline">Create a giveaway</ButtonLink>}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

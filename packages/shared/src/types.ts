@@ -48,11 +48,11 @@ export interface Giveaway {
   organizerId: OrganizerId;
   title: string;
   description: string;
+  prizeDescription: string;
+  prizeType: "crypto" | "physical" | "digital" | "other";
   status: GiveawayStatus;
   opensAt: IsoDateTime;
   closesAt: IsoDateTime;
-  claimDeadline: IsoDateTime;
-  winnerCount: number;
   createdAt: IsoDateTime;
 }
 

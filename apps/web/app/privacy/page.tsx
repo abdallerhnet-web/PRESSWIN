@@ -13,7 +13,7 @@ const SECTIONS: readonly Section[] = [
     "Cookies are used only to log you in and keep you logged in. There is no advertising or analytics tracking.",
   ] },
   { heading: "Who can see it", body: [
-    "Your profile is visible to you. A giveaway's organizer can see entry records for that giveaway, including the X user ID of each entry.",
+    "Your profile is visible to you. A giveaway's organizer can see who entered it: X username, display name, profile picture, entry time and X user ID. Your name is shown on any giveaway you publish.",
     "We do not sell personal data.",
   ] },
   { heading: "Service providers", body: [

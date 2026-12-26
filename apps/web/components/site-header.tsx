@@ -1,5 +1,7 @@
 import { BRAND } from "@presswin/shared";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { readSupabaseEnv } from "@/lib/supabase/env";
 
 const LINKS = [
   { href: "/explore", label: "Explore" },
@@ -9,7 +11,15 @@ const LINKS = [
   { href: "/login", label: "Log in" },
 ] as const;
 
-export function SiteHeader() {
+/** Cosmetic only: pages and the database check the session themselves. */
+async function looksSignedIn(): Promise<boolean> {
+  if (!readSupabaseEnv()) return false;
+  return (await cookies()).getAll().some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
+}
+
+export async function SiteHeader() {
+  const signedIn = await looksSignedIn();
+  const links = LINKS.filter((link) => !(signedIn && link.href === "/login"));
   return (
     <header className="border-b border-border">
       <div className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -18,7 +28,7 @@ export function SiteHeader() {
           {BRAND.name}
         </Link>
         <nav aria-label="Main" className="-mx-2 flex overflow-x-auto text-sm text-muted">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <Link key={link.href} href={link.href} className="flex min-h-11 shrink-0 items-center px-2 hover:text-foreground sm:px-3">
               {link.label}
             </Link>
