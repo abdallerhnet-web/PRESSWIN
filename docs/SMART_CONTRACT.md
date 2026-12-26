@@ -1,37 +1,42 @@
 # Smart contract: presswin-core
 
-Skeleton only. Every function returns `NotImplemented`.
+Testnet only. Not audited. One prize, one winner per campaign, paid in the token
+fixed at deployment (native XLM).
 
-| Function | Caller | Allowed when | Effect (planned) |
+| Function | Signs | Allowed when | Effect |
 | --- | --- | --- | --- |
-| create_campaign | organizer | id unused | status Created |
-| fund_prize | organizer | Created, before closes_at | escrow in, Funded |
-| freeze_entries | operator | Funded, after closes_at | commit snapshot and round, Frozen |
-| finalize_draw | anyone | Frozen, round published | verify, pick winners, Finalized |
-| claim_prize | winner | Finalized, before claim_deadline | pay one position once |
-| refund_prize | organizer | see Refunds | return unpaid escrow |
-| get_campaign, get_winner | anyone | always | read |
+| create_and_fund | operator | id unused, closes within 90 days | prize locked, rules hash committed, Funded |
+| freeze | operator | Funded, closed, within 7 days of closing | entry snapshot and future drand round committed, Frozen |
+| finalize | anyone | Frozen | drand signature verified on-chain, winner derived, Finalized |
+| claim | recipient and operator | Finalized, within 7 days | prize paid once, Claimed |
+| refund | operator | see below | prize returned to the funder |
+| get, config | anyone | always | read |
 
-## Escrow
-- Contract holds the tokens. No admin or operator withdrawal path.
-- `require_auth` on every state change that acts for a party; checked arithmetic.
-- Update state before transferring; each position pays once.
-- Allow-list token contracts. Extend storage TTL past the claim deadline.
-- Prize split across positions must be explicit, with no rounding remainder.
-  The skeleton has a single `prize_amount`; per-position amounts must be settled before escrow work.
+The constructor fixes operator, token and drand key. There is no setter, admin
+withdrawal or upgrade function.
 
-## Refunds
-Allowed only if: not frozen by `draw_deadline`, or (after `claim_deadline`) for unclaimed positions.
-A funded campaign with zero eligible entries refunds after `draw_deadline`.
-Once frozen, the organizer cannot cancel. Anyone can still finalize if the operator disappears.
-`draw_deadline` must not let a refund race a finalizable draw: once frozen, finalize stays available.
+## Funding
+A campaign and its full prize are created in one transaction, so none exists
+unfunded. On testnet the PRESSWIN wallet is the funder, not the organizer.
 
-## Claim binding (unresolved)
-Winners are entries, not wallet addresses, so the contract cannot authenticate them alone.
-Planned v1: the operator signs (network, contract, campaign, position, recipient) and the recipient
-also authorizes. This trusts the operator, who could redirect a prize. Alternative to evaluate:
-each participant commits to a passkey at entry time.
+## Refunds, cancellation, unclaimed prizes
+- No cancellation: a locked prize cannot be withdrawn early.
+- Never frozen (including zero entries): refundable 7 days after closing.
+- Unclaimed: refundable 7 days after the draw.
+- Frozen but not drawn: not refundable; anyone can finalize at any later time.
+- Failed payment: the whole transaction reverts and can be retried.
+- Disputes: no on-chain arbitration or override exists.
 
-## Upgrades
-Decide before mainnet: immutable, or upgradeable with a timelock and published notice.
-An unrestricted upgrade key would override every escrow guarantee.
+## Draw
+drand quicknet. seed = SHA-256("presswin:draw:v1" || contract address XDR ||
+campaign id || snapshot hash || signature). Block i = SHA-256(seed || i as u32
+big-endian); the first 8 bytes are read big-endian, rejected if not below the
+largest multiple of the entry count, else taken modulo the entry count.
+
+## Trust limits
+- The operator builds the entry list. The snapshot hash makes later changes
+  visible but does not prove the list was complete or honest.
+- The recipient's signature proves wallet control. That the wallet belongs to
+  the winning X account is confirmed by the operator, who could approve another.
+- A lost operator key stops claims and refunds; funds then stay locked.
+- The on-chain rules hash is only useful if the app publishes the hashed text.
