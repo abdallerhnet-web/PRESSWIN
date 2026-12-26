@@ -5,11 +5,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 /** Data access boundary for public giveaway reads. Row Level Security applies. */
 
 const COLUMNS =
-  "id, organizer_id, title, description, prize_description, prize_type, entry_start, entry_end, status, created_at, organizers(display_name)";
+  "id, organizer_id, title, description, prize_description, prize_type, entry_start, entry_end, status, created_at, stellar_campaign_id, organizers(display_name)";
 const PUBLISHED = ["open", "frozen", "drawn", "completed"];
 const LIMIT = 50;
 
-export type ListedGiveaway = Giveaway & { organizerName: string };
+export type ListedGiveaway = Giveaway & { organizerName: string; campaignId: string | null };
 
 interface Row {
   id: string;
@@ -22,6 +22,7 @@ interface Row {
   entry_end: string;
   status: Giveaway["status"];
   created_at: string;
+  stellar_campaign_id: string | null;
   organizers: { display_name: string } | null;
 }
 
@@ -38,6 +39,7 @@ function fromRow(row: Row): ListedGiveaway {
     closesAt: row.entry_end,
     createdAt: row.created_at,
     organizerName: row.organizers?.display_name ?? "Unknown organizer",
+    campaignId: row.stellar_campaign_id,
   };
 }
 
@@ -48,10 +50,10 @@ export async function listGiveaways(): Promise<readonly ListedGiveaway[] | null>
   const now = new Date().toISOString();
 
   const open = await supabase.from("giveaways").select(COLUMNS)
-    .eq("status", "open").gt("entry_end", now)
+    .eq("status", "open").gt("entry_end", now).not("stellar_campaign_id", "is", null)
     .order("entry_end").limit(LIMIT).returns<Row[]>();
   const closed = await supabase.from("giveaways").select(COLUMNS)
-    .in("status", PUBLISHED).lte("entry_end", now)
+    .in("status", PUBLISHED).lte("entry_end", now).not("stellar_campaign_id", "is", null)
     .order("entry_end", { ascending: false }).limit(LIMIT).returns<Row[]>();
   if (open.error || closed.error) {
     console.error(`[giveaways] list failed: ${(open.error ?? closed.error)?.code}`);

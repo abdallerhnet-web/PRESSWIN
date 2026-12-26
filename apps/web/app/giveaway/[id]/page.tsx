@@ -1,16 +1,23 @@
 import type { Metadata } from "next";
 import { enterGiveaway } from "@/app/giveaway/[id]/actions";
+import { advanceDrawAction, lockPrizeAction } from "@/app/giveaway/[id]/chain-actions";
+import { ChainStep } from "@/components/chain-step";
+import { ClaimPrize } from "@/components/claim-prize";
 import { EmptyState } from "@/components/empty-state";
 import { LocalTime } from "@/components/local-time";
 import { PageShell } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { isWinner } from "@/lib/chain/campaign";
+import { chain, PRIZE_LABEL } from "@/lib/chain/config";
 import { isAcceptingEntries } from "@/lib/giveaway-input";
 import { getGiveaway, type ListedGiveaway } from "@/lib/giveaways";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Giveaway" };
+/** Stellar transactions started here take several seconds. */
+export const maxDuration = 60;
 
 const ERRORS: Record<string, string> = {
   duplicate: "You have already entered.",
@@ -32,6 +39,12 @@ async function viewer(giveaway: ListedGiveaway) {
   const entry = await supabase.from("entries").select("id")
     .eq("giveaway_id", giveaway.id).eq("user_id", user.id).maybeSingle();
   return entry.data ? ("entered" as const) : ("visitor" as const);
+}
+
+async function hasWon(giveawayId: string) {
+  const c = chain();
+  const user = (await (await createSupabaseServerClient())?.auth.getUser())?.data.user;
+  return Boolean(c && user && (await isWinner(c, giveawayId, user.id)));
 }
 
 export default async function GiveawayPage({
@@ -58,16 +71,24 @@ export default async function GiveawayPage({
   }
 
   const who = await viewer(giveaway);
-  const open = isAcceptingEntries(giveaway);
+  const funded = giveaway.campaignId !== null;
+  const open = funded && isAcceptingEntries(giveaway);
+  const closed = Date.now() >= Date.parse(giveaway.closesAt);
+  const drawn = giveaway.status === "drawn" || giveaway.status === "completed";
+  const winner = drawn && who === "entered" && (await hasWon(giveaway.id));
   const error = enter && Object.hasOwn(ERRORS, enter) ? ERRORS[enter] : null;
 
   return (
     <PageShell title={giveaway.title} intro={`By ${giveaway.organizerName}`}>
       <Card className="max-w-lg break-words">
-        <Badge>{open ? "Open" : "Closed"}</Badge>
+        <Badge>{open ? "Open" : drawn ? "Drawn" : closed ? "Closed" : "Awaiting funds"}</Badge>
         <dl className="mt-4 space-y-4 text-sm">
           <div>
-            <dt className="text-muted">Prize ({giveaway.prizeType})</dt>
+            <dt className="text-muted">Locked on Stellar testnet</dt>
+            <dd className="mt-1 text-base font-semibold">{funded ? PRIZE_LABEL : "Nothing yet"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Organizer&apos;s description ({giveaway.prizeType}, not held by PRESSWIN)</dt>
             <dd className="mt-1 text-base font-semibold">{giveaway.prizeDescription}</dd>
           </div>
           <div>
@@ -85,9 +106,28 @@ export default async function GiveawayPage({
         <div className="mt-6">
           {error && <p role="alert" className="mb-3 text-sm text-red-400">{error}</p>}
           {who === "owner" ? (
-            <ButtonLink href={`/dashboard/${giveaway.id}`}>View participants</ButtonLink>
+            <>
+              <ButtonLink href={`/dashboard/${giveaway.id}`} variant="outline">View participants</ButtonLink>
+              {!funded && !closed && (
+                <ChainStep action={lockPrizeAction} giveawayId={giveaway.id} label={`Lock ${PRIZE_LABEL}`} hint="Entries open once the prize is locked. PRESSWIN's test wallet funds it." />
+              )}
+              {funded && closed && !drawn && (
+                <ChainStep
+                  action={advanceDrawAction}
+                  giveawayId={giveaway.id}
+                  label={giveaway.status === "frozen" ? "Draw the winner" : "Freeze entries"}
+                  hint={giveaway.status === "frozen" ? "Wait two minutes after freezing." : "Closes the entry list and picks a future random number."}
+                />
+              )}
+            </>
+          ) : winner && giveaway.status === "drawn" ? (
+            <ClaimPrize giveawayId={giveaway.id} prize={PRIZE_LABEL} />
           ) : who === "entered" ? (
-            <p role="status" className="font-semibold text-accent">You are entered.</p>
+            <p role="status" className="font-semibold text-accent">
+              {winner ? "You won and claimed the prize." : drawn ? "The draw is over. You did not win." : "You are entered."}
+            </p>
+          ) : !funded ? (
+            <p className="text-sm text-muted">Entries open once the prize is locked.</p>
           ) : !open ? (
             <p className="text-sm text-muted">Entries are closed.</p>
           ) : who === "anonymous" ? (
@@ -96,12 +136,17 @@ export default async function GiveawayPage({
             <form action={enterGiveaway}>
               <input type="hidden" name="giveawayId" value={giveaway.id} />
               <button type="submit" className={buttonVariants()}>Enter giveaway</button>
-              <p className="mt-3 text-xs text-muted">The organizer will see your X name, handle and picture.</p>
+              <p className="mt-3 text-xs text-muted">No wallet needed. The organizer will see your X name, handle and picture.</p>
             </form>
           )}
         </div>
+        {funded && (
+          <p className="mt-6 text-sm">
+            <a className="underline" href={`/giveaway/${giveaway.id}/proof`}>Proof and verification</a>
+          </p>
+        )}
         <p className="mt-6 text-xs text-muted">
-          PRESSWIN does not hold this prize and cannot select a winner yet.
+          Testnet demonstration. The locked XLM has no real value and comes from PRESSWIN&apos;s test wallet, not the organizer.
         </p>
       </Card>
     </PageShell>

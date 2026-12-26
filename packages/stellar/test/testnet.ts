@@ -1,8 +1,9 @@
 /** Full campaign flow on testnet through the app's own library. Run in CI. */
 import { createHash, randomBytes } from "node:crypto";
-import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { campaignClient, toHex } from "../src/campaign";
-import { fetchSignature, roundAt, roundTime } from "../src/drand";
+import { Address, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { campaignClient, fromHex, toHex } from "../src/campaign";
+import { DRAND, fetchSignature, roundAt, roundTime } from "../src/drand";
+import { sameSignature, winnerIndex } from "../src/verify";
 
 const { CONTRACT_ID, OPERATOR_SECRET, WINNER_SECRET } = process.env;
 if (!CONTRACT_ID || !OPERATOR_SECRET || !WINNER_SECRET) throw new Error("Missing test environment");
@@ -35,4 +36,14 @@ tx("claim", await client.submitClaim(id, winner.publicKey(), claim.toXDR()));
 
 const final = await client.get(id);
 if (final.status !== "Claimed" || final.claimedBy !== winner.publicKey()) throw new Error(`Unexpected state ${final.status}`);
-console.log(`PASS winner index ${final.winnerIndex}`);
+const recomputed = await winnerIndex({
+  contractXdr: new Uint8Array(new Address(CONTRACT_ID).toScVal().toXDR()),
+  campaignId: fromHex(id),
+  snapshotHash: fromHex(final.snapshotHash!),
+  signature: fromHex(final.signature!),
+  count: final.entryCount,
+});
+if (recomputed !== final.winnerIndex) throw new Error("Browser recomputation disagrees with the contract");
+const published = (await (await fetch(`https://api.drand.sh/${DRAND.chain}/public/${final.round}`)).json()) as { signature: string };
+if (!sameSignature(fromHex(published.signature), fromHex(final.signature!))) throw new Error("Signature mismatch");
+console.log(`PASS winner index ${final.winnerIndex}, recomputed ${recomputed}`);

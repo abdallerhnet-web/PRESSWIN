@@ -30,6 +30,9 @@ export interface OnChainCampaign {
   amount: bigint;
   closesAt: number;
   claimDeadline: number;
+  rulesHash: string;
+  snapshotHash: string | null;
+  signature: string | null;
   entryCount: number;
   round: number;
   winnerIndex: number | null;
@@ -98,6 +101,9 @@ export function campaignClient(config: CampaignClientConfig) {
         amount: raw.amount as bigint,
         closesAt: Number(raw.closes_at),
         claimDeadline: Number(raw.claim_deadline),
+        rulesHash: toHex(raw.rules_hash as Uint8Array),
+        snapshotHash: raw.snapshot_hash ? toHex(raw.snapshot_hash as Uint8Array) : null,
+        signature: raw.signature ? toHex(raw.signature as Uint8Array) : null,
         entryCount: Number(raw.entry_count),
         round: Number(raw.round),
         winnerIndex: raw.winner_index == null ? null : Number(raw.winner_index),

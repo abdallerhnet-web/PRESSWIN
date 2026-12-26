@@ -115,9 +115,17 @@ test("published giveaways are readable and their terms are locked", async () => 
   assert.ok((await owner.db.from("giveaways").update({ title: "Changed" }).eq("id", giveawayId)).error);
 });
 
+const markFunded = async (id: string) =>
+  assert.ifError((await admin.from("giveaways").update({ stellar_campaign_id: `test-${id}` }).eq("id", id)).error);
 const enter = (db: SupabaseClient) => db.rpc("enter_giveaway", { p_giveaway_id: giveawayId });
 const direct = (user: Person) => ({
   giveaway_id: giveawayId, user_id: user.id, social_platform: "x", social_user_id: user.id,
+});
+
+test("nobody can enter until the server records locked funds", async () => {
+  assert.match((await enter(player.db)).error?.message ?? "", /not accepting/);
+  assert.ok((await owner.db.from("giveaways").update({ stellar_campaign_id: "forged" }).eq("id", giveawayId)).error);
+  await markFunded(giveawayId);
 });
 
 test("one entry per X account, only through the function, and no edits", async () => {
@@ -187,6 +195,7 @@ test("create_giveaway is all or nothing and needs an X account", async () => {
 test("only the organizer lists participants, and closed giveaways refuse entries", async () => {
   const id = (await publish(other.db, new Date(Date.now() + 4000).toISOString())).data as string;
   const list = (db: SupabaseClient) => db.rpc("list_participants", { p_giveaway_id: id });
+  await markFunded(id);
   assert.ifError((await player.db.rpc("enter_giveaway", { p_giveaway_id: id })).error);
 
   const mine = await list(other.db);

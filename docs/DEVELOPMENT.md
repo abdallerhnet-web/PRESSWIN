@@ -4,8 +4,8 @@
 
 ## Status
 
-Tasks 001 to 004: foundation, database, X login, giveaway creation and entry. There is no draw or payout.
-The contract is a skeleton that refuses every call.
+Tasks 001 to 005: foundation, database, X login, giveaway creation and entry, and a testnet prize lock, draw,
+claim and proof page. Testnet only and not audited.
 
 ## Requirements
 
@@ -77,3 +77,12 @@ tests, builds, checks every route and compiles the contract. Read the result in 
 | `packages/stellar` | Network config and RPC client |
 | `contracts/presswin-core` | Soroban contract skeleton |
 | `docs` | Design documents |
+
+## Stellar testnet (Task 005)
+
+1. Run any new file in `supabase/migrations/` in the Supabase SQL Editor before deploying.
+2. Create a testnet account and fund it with Friendbot. This is the operator.
+3. Set in Vercel, server only: `STELLAR_OPERATOR_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `PRESSWIN_CONTRACT_ID`.
+4. Deploy the contract with that operator's public key (see `.github/workflows/testnet-check.yml` for the arguments).
+
+Without those three variables, giveaways cannot be funded and so accept no entries.

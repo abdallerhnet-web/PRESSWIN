@@ -17,6 +17,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@albedo-link/intent':
+        specifier: 0.13.0
+        version: 0.13.0
       '@presswin/draw-engine':
         specifier: workspace:*
         version: link:../../packages/draw-engine
@@ -134,6 +137,9 @@ importers:
         version: 6.0.3
 
 packages:
+
+  '@albedo-link/intent@0.13.0':
+    resolution: {integrity: sha512-A8CBXqGQEBMXhwxNXj5inC6HLjyx5Do7jW99NOFeecYd1nPUq8gfM0tvoNoR8H8JQ11aTl9tyQBuu/+l3xeBnQ==}
 
   '@alloc/quick-lru@5.3.0':
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
@@ -1163,6 +1169,8 @@ packages:
     resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
 
 snapshots:
+
+  '@albedo-link/intent@0.13.0': {}
 
   '@alloc/quick-lru@5.3.0': {}
 

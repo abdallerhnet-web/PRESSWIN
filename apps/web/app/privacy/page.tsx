@@ -20,7 +20,7 @@ const SECTIONS: readonly Section[] = [
     "Supabase handles login and the database. Vercel hosts the website. X handles the login you choose. Each processes data under its own terms.",
   ] },
   { heading: "Records on Stellar", body: [
-    "Draws are planned to record a fingerprint of the entry list on the Stellar network. Public blockchain records cannot be deleted. Names and X details are not to be written there.",
+    "Draws record a fingerprint of the entry list on Stellar testnet, and the proof page publishes the random entry IDs behind it. If you claim a prize, your wallet address is written there publicly. Public blockchain records cannot be deleted. Names and X details are not written there.",
   ] },
   { heading: "Your choices and contact", body: [
     "You can disconnect PRESSWIN in your X settings. You may ask for your data to be deleted, though entries in finished draws may need to be kept so results can be checked.",

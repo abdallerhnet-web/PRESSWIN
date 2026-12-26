@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PageShell } from "@/components/page-shell";
+import { ButtonLink } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { VerifyDraw } from "@/components/verify-draw";
+import { entryIds } from "@/lib/chain/campaign";
+import { chain } from "@/lib/chain/config";
+import { getGiveaway } from "@/lib/giveaways";
+
+export const metadata: Metadata = { title: "Campaign proof" };
+export const dynamic = "force-dynamic";
+
+const EXPLORER = "https://stellar.expert/explorer/testnet";
+
+export default async function ProofPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const giveaway = await getGiveaway(id);
+  const c = chain();
+  if (!giveaway?.campaignId || !c) notFound();
+
+  const { data } = await c.db.from("campaign_chain").select("*").eq("giveaway_id", giveaway.id).maybeSingle();
+  if (!data) notFound();
+  // Entry ids are random identifiers and name nobody. Published once frozen.
+  const frozen = ["frozen", "drawn", "completed"].includes(giveaway.status);
+  const entries = frozen ? [...(await entryIds(c, giveaway.id))].sort() : [];
+  const steps = [
+    ["Prize locked", data.fund_tx],
+    ["Entries frozen", data.freeze_tx],
+    ["Winner drawn", data.draw_tx],
+    ["Prize paid", data.claim_tx],
+  ] as const;
+
+  return (
+    <PageShell title="Campaign proof" intro={giveaway.title}>
+      <div className="max-w-lg space-y-4 break-words">
+        <Card>
+          <p className="font-semibold">Stellar testnet records</p>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li><a className="underline" href={`${EXPLORER}/contract/${data.contract_id}`}>Contract</a></li>
+            {steps.map(([label, tx]) => (
+              <li key={label}>{tx ? <a className="underline" href={`${EXPLORER}/tx/${tx}`}>{label}</a> : <span className="text-muted">{`${label}: not recorded`}</span>}</li>
+            ))}
+          </ul>
+        </Card>
+        {frozen && (
+          <Card>
+            <VerifyDraw giveawayId={giveaway.id} contractId={data.contract_id} campaignId={giveaway.campaignId} rules={data.rules_text} entries={entries} />
+          </Card>
+        )}
+        <Card className="text-xs">
+          <details>
+            <summary className="text-sm">Committed rules</summary>
+            <pre className="mt-3 whitespace-pre-wrap">{data.rules_text}</pre>
+          </details>
+          <details className="mt-3">
+            <summary className="text-sm">{`Entry list (${entries.length})`}</summary>
+            <ol className="mt-3 list-decimal pl-6 font-mono">{entries.map((e) => <li key={e}>{e}</li>)}</ol>
+          </details>
+        </Card>
+        <ButtonLink href={`/giveaway/${id}`} variant="outline">Back to giveaway</ButtonLink>
+      </div>
+    </PageShell>
+  );
+}

@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./campaign": "./src/campaign.ts"
+    "./campaign": "./src/campaign.ts",
+    "./drand": "./src/drand.ts",
+    "./verify": "./src/verify.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

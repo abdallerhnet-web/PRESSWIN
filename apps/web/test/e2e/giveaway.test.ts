@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 import { linkXIdentity } from "../../../../packages/database/test/support";
 
 const app = process.env.APP_URL ?? "http://localhost:3000";
@@ -76,6 +77,14 @@ test("publish, list, enter once, view participants", async () => {
   const path = location(created);
   assert.match(path, /^\/giveaway\/[0-9a-f-]{36}$/);
   const id = path.split("/").pop()!;
+
+  // Unfunded: not listed, no entries, and only the organizer can lock the prize.
+  assert.ok(!(await visitor.page("/explore")).includes(`Journey ${run}`));
+  assert.ok((await visitor.page(path)).includes("Entries open once the prize is locked."));
+  assert.ok((await organizer.page(path)).includes("Lock 10 test XLM"));
+  // Stands in for the Stellar lock, which the testnet check covers.
+  const admin = createClient(process.env.API_URL!, process.env.SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  assert.ifError((await admin.from("giveaways").update({ stellar_campaign_id: `test-${id}` }).eq("id", id)).error);
 
   assert.ok((await visitor.page("/explore")).includes(`Journey ${run}`));
   assert.ok((await visitor.page(path)).includes("Log in with X to enter"));
