@@ -4,7 +4,7 @@
 
 ## Status
 
-Tasks 001 to 003: foundation, database and X login. There is no giveaway creation UI, entry UI, draw or payout.
+Tasks 001 to 004: foundation, database, X login, giveaway creation and entry. There is no draw or payout.
 The contract is a skeleton that refuses every call.
 
 ## Requirements

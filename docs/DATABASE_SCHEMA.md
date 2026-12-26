@@ -30,6 +30,11 @@ Everything else is server-only. Published terms cannot be edited.
 - Only the server (secret key, bypasses RLS) writes draws. No app code does yet.
 - A trigger blocks entry changes once a giveaway is frozen, drawn or completed, including server changes.
 
+## Functions
+- `create_giveaway(...)`: creates the organizer record if needed and publishes, as the caller, in one transaction.
+- `enter_giveaway(id)`: the only way to add an entry.
+- `list_participants(id)`: owner only; X name, handle, picture and entry time (up to 1,000).
+
 ## Known limits
 - Account deletion is blocked for people with an entry in a frozen or finished giveaway, and for
   organizers with giveaways.

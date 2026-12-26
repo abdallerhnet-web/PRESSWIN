@@ -16,11 +16,10 @@ Each needs approval before it starts.
 | --- | --- | --- |
 | 001 | Foundation | Repo, routes, types, docs, contract skeleton; CI green |
 | 002 | Accounts and data | Supabase Auth, migrations, Row Level Security with tests |
-| 003 | Campaigns and entries | Create, publish, enter, one entry per account, rate limits |
-| 004 | Escrow contract (testnet) | Create, fund, refund with tests |
-| 005 | Verifiable draw | Snapshot on-chain, drand verification, independent verifier |
-| 006 | Claims | Winner address binding, payout, expiry |
-| 007 | Hardening | External audit, abuse controls, legal review, then mainnet decision |
+| 003 | X login | X is the only production login |
+| 004 | Campaigns and entries | Publish, enter, one entry per account, organizer sees participants |
+| 005 | Winner selection | Verifiable draw with an independent verifier |
+| Later | Escrow, claims, rate limits, hardening | Testnet escrow, payout, abuse controls, audit, legal review |
 
 ## Open decisions (needed early)
 1. **Claiming without a wallet.** Entry needs no wallet; an on-chain prize needs an address. Guide the
