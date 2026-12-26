@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { describeError, logLoginFailure } from "@/lib/auth-callback";
 import { NEXT_COOKIE, safeNextPath } from "@/lib/auth-redirect";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,10 @@ export async function loginWithX(form: FormData): Promise<void> {
     provider: "x",
     options: { redirectTo: `${appUrl}/auth/callback`, skipBrowserRedirect: true },
   });
-  if (error || !data.url) redirect("/login?error=x");
+  if (error || !data.url) {
+    logLoginFailure(describeError("X-START", "start", error));
+    redirect("/login?error=X-START");
+  }
 
   // Kept in a cookie so the redirect URL stays exactly the one allowed in Supabase.
   (await cookies()).set(NEXT_COOKIE, safeNextPath(form.get("next")), {

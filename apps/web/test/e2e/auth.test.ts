@@ -67,6 +67,15 @@ test("Continue with X starts an OAuth request with PKCE", async () => {
 test("a failed callback returns to login", async () => {
   const failed = await request("/auth/callback?error=access_denied");
   assert.equal(location(failed), "/login");
+
+  const noCode = await request("/auth/callback");
+  assert.match(noCode.headers.get("location")!, /error=X-NOCODE/);
+
+  const noCookie = await request("/auth/callback?code=not-a-real-code");
+  assert.match(noCookie.headers.get("location")!, /error=X-NOCOOKIE/);
+
+  const stale = await request("/?error=invalid_request&error_code=bad_oauth_state&error_description=expired");
+  assert.equal(location(stale), "/auth/callback");
 });
 
 test("protected dashboard, signed-in profile and logout", async () => {

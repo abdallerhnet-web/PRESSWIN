@@ -8,6 +8,14 @@ const PROTECTED = /^\/dashboard(\/|$)/;
 
 /** Refreshes the session cookie and keeps signed-out visitors off protected routes. */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
+  // When Supabase cannot match the login state it returns to the Site URL, not the callback.
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname === "/" && searchParams.has("error") && searchParams.has("error_description")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
   const env = readSupabaseEnv();
   let signedIn = false;
