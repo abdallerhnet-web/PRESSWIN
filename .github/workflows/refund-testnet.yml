@@ -1,0 +1,19 @@
+# Refunds one expired campaign. Edit contracts/testnet-refund.txt on the branch:
+# line 1 the contract ID, line 2 the campaign ID. No secrets are used.
+name: refund testnet
+on:
+  push:
+    branches: [task-005-draw]
+    paths: ["contracts/testnet-refund.txt"]
+permissions:
+  contents: read
+jobs:
+  refund:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+      - run: |
+          bash scripts/refund-testnet.sh "$(sed -n 1p contracts/testnet-refund.txt | tr -d '[:space:]')" \
+            "$(sed -n 2p contracts/testnet-refund.txt | tr -d '[:space:]')"

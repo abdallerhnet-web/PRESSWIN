@@ -13,7 +13,7 @@ const ROUND: u64 = 1000;
 const CLOSES: u64 = 1_692_806_000;
 const NOW: u64 = 1_692_805_000;
 const DAY: u64 = 86_400;
-const PRIZE: i128 = 100;
+const PRIZE: i128 = 100_000_000;
 
 const KEY: [u8; 192] = hex(b"03cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d1064510d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a01a714f2edb74119a2f2b0d5a7c75ba902d163700a61bc224ededd8e63aef7be1aaf8e93d7a9718b047ccddb3eb5d68b0e5db2b6bfbb01c867749cadffca88b36c24f3012ba09fc4d3022c5c37dce0f977d3adb5d183c7477c442b1f04515273");
 const SIG_1000: [u8; 96] = hex(b"144679b9a59af2ec876b1a6b1ad52ea9b1615fc3982b19576350f93447cb1125e342b73a8dd2bacbe47e4b6b63ed5e3911f92e4521ef54f047b64b85fa98db2d46f0f44add1f60b93f8a0dbddd63b34f238657c2d93aed18b90bddd60a01b6d2");
@@ -124,15 +124,15 @@ fn rejects_another_rounds_signature() {
 #[test]
 fn guards_funding_and_freezing() {
     let s = setup();
-    assert_eq!(
-        s.client.try_create_and_fund(&s.id(), &0, &CLOSES, &s.hash()),
-        Err(Ok(Error::BadAmount))
-    );
-    // More than the funder holds: nothing is created.
-    assert!(s
-        .client
-        .try_create_and_fund(&s.id(), &(PRIZE + 1), &CLOSES, &s.hash())
-        .is_err());
+    // Only exactly 10 XLM is accepted, even from a funder who holds more.
+    StellarAssetClient::new(&s.env, &s.token.address).mint(&s.operator, &PRIZE);
+    for amount in [-1, 0, 1, PRIZE - 1, PRIZE + 1, 2 * PRIZE] {
+        assert_eq!(
+            s.client
+                .try_create_and_fund(&s.id(), &amount, &CLOSES, &s.hash()),
+            Err(Ok(Error::BadAmount))
+        );
+    }
     assert_eq!(s.client.try_get(&s.id()), Err(Ok(Error::NotFound)));
 
     s.fund();

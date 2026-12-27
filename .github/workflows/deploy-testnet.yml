@@ -4,8 +4,8 @@
 # a throwaway account pays for the deployment and gets no control over it.
 name: deploy testnet
 on:
-  workflow_dispatch:
   push:
+    branches: [task-005-draw]
     paths: ["contracts/testnet-operator.txt"]
 permissions:
   contents: read
@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: rustup update stable && rustup default stable && rustup target add wasm32v1-none
-      - uses: stellar/stellar-cli@v30.0.1
+      - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
       - run: stellar contract build --locked --manifest-path contracts/presswin-core/Cargo.toml
       - name: Deploy
         run: |
@@ -34,3 +34,6 @@ jobs:
             --source deployer --network testnet -- --operator "$OPERATOR" --recovery "$RECOVERY" --token "$TOKEN" \
             --drand_key "$DRAND_KEY" --drand_genesis 1692803367 --drand_period 3)
           echo "PRESSWIN_CONTRACT_ID=$ID" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Read the settings back from the chain for review.
+          stellar contract invoke --id "$ID" --source deployer --network testnet --send=no -- config \
+            | tee -a "$GITHUB_STEP_SUMMARY"

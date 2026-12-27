@@ -18,9 +18,11 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 
+/** Fixed here, not configurable: this library cannot sign for any other network. */
+const PASSPHRASE = "Test SDF Network ; September 2015";
+const RPC_URL = "https://soroban-testnet.stellar.org";
+
 export interface CampaignClientConfig {
-  rpcUrl: string;
-  passphrase: string;
   contractId: string;
   operatorSecret: string;
 }
@@ -56,14 +58,14 @@ const u32 = (value: number) => nativeToScVal(value, { type: "u32" });
 const u64 = (value: number | bigint) => nativeToScVal(value, { type: "u64" });
 
 export function campaignClient(config: CampaignClientConfig) {
-  const server = new rpc.Server(config.rpcUrl);
+  const server = new rpc.Server(RPC_URL);
   const contract = new Contract(config.contractId);
   const operator = Keypair.fromSecret(config.operatorSecret);
   const id = (campaignId: string) => bytes(fromHex(campaignId));
 
   async function build(source: string, operation: xdr.Operation, seconds: number) {
     const account = await server.getAccount(source);
-    return new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: config.passphrase })
+    return new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
       .addOperation(operation)
       .setTimeout(seconds)
       .build();
@@ -129,7 +131,7 @@ export function campaignClient(config: CampaignClientConfig) {
         first.result.auth.map((entry) =>
           entry.credentials().switch() === xdr.SorobanCredentialsType.sorobanCredentialsSourceAccount()
             ? entry
-            : authorizeEntry(entry, operator, validUntil, config.passphrase),
+            : authorizeEntry(entry, operator, validUntil, PASSPHRASE),
         ),
       );
       const call = draft.operations[0] as Operation.InvokeHostFunction;
@@ -142,7 +144,7 @@ export function campaignClient(config: CampaignClientConfig) {
 
     /** Submits the claim after the winner signed it. Refuses any other transaction. */
     async submitClaim(campaignId: string, recipient: string, signedXdr: string): Promise<string> {
-      const tx = TransactionBuilder.fromXDR(signedXdr, config.passphrase);
+      const tx = TransactionBuilder.fromXDR(signedXdr, PASSPHRASE);
       if (!(tx instanceof Transaction) || tx.source !== recipient || tx.operations.length !== 1) {
         throw new Error("That is not the claim transaction");
       }

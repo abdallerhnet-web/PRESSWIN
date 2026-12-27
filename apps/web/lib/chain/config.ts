@@ -1,7 +1,6 @@
 /** Server only. Reads secrets, so never import this from a client component. */
 import { createClient } from "@supabase/supabase-js";
 import { campaignClient } from "@presswin/stellar/campaign";
-import { NETWORKS } from "@presswin/stellar";
 
 export const PRIZE_STROOPS = 100_000_000n; // 10 XLM
 export const PRIZE_LABEL = "10 test XLM";
@@ -16,12 +15,8 @@ export function chain() {
 
   return {
     contractId,
-    stellar: campaignClient({
-      rpcUrl: process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org",
-      passphrase: NETWORKS.testnet.passphrase, // Testnet only until audited.
-      contractId,
-      operatorSecret,
-    }),
+    // Testnet only: the network is fixed inside the library, with no setting to change it.
+    stellar: campaignClient({ contractId, operatorSecret }),
     /** Bypasses Row Level Security: check who is asking before using it. */
     db: createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }),
   };

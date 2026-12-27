@@ -1,6 +1,6 @@
 # Smart contract: presswin-core
 
-Testnet only. Not audited. One prize, one winner per campaign, paid in the token
+Testnet only. Not audited. Exactly 10 XLM, one winner per campaign, paid in the token
 fixed at deployment (native XLM).
 
 | Function | Signs | Allowed when | Effect |

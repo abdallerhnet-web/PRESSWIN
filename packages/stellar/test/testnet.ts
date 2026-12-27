@@ -9,13 +9,14 @@ const { CONTRACT_ID, OPERATOR_SECRET, WINNER_SECRET } = process.env;
 if (!CONTRACT_ID || !OPERATOR_SECRET || !WINNER_SECRET) throw new Error("Missing test environment");
 
 const passphrase = "Test SDF Network ; September 2015";
-const client = campaignClient({ rpcUrl: "https://soroban-testnet.stellar.org", passphrase, contractId: CONTRACT_ID, operatorSecret: OPERATOR_SECRET });
+const client = campaignClient({ contractId: CONTRACT_ID, operatorSecret: OPERATOR_SECRET });
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 const now = () => Math.floor(Date.now() / 1000);
 const sleepUntil = (time: number) => new Promise((done) => setTimeout(done, Math.max(0, time - now()) * 1000));
 const tx = (label: string, h: string) => console.log(`TX ${label} https://stellar.expert/explorer/testnet/tx/${h}`);
 
 const id = toHex(randomBytes(32));
+console.log(`CAMPAIGN ${id}`);
 const closesAt = now() + 45;
 tx("lock", await client.createAndFund(id, 100_000_000n, closesAt, hash("test rules")));
 await client.refund(id).then(

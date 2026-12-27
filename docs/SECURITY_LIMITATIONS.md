@@ -15,8 +15,8 @@ Test: `known_limit_operator_can_approve_its_own_wallet`.
 or claim without the destination's signature. Refunds go only to the recovery
 address. The operator does build the entry list before it is frozen.
 
-**Conditions of the demonstration:** testnet only; reward fixed at 10 test XLM by
-the app, funded by PRESSWIN; the limitation is shown to users.
+**Conditions of the demonstration:** testnet only; reward fixed at 10 test XLM per
+campaign by the contract, funded by PRESSWIN; the limitation is shown to users.
 
 **Required before any real-value reward:** bind the claim to something only the
 winner holds, or an equivalent control, then get an independent audit.

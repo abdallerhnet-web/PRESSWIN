@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [task-005-draw]
-    paths: [".github/workflows/testnet-check.yml", "contracts/**", "packages/stellar/**"]
+    paths: [".github/workflows/testnet-check.yml", "contracts/**", "packages/stellar/**", "scripts/refund-testnet.sh"]
 permissions:
   contents: read
 env:
@@ -42,4 +42,11 @@ jobs:
           export WINNER_SECRET=$(stellar keys secret winner)
           echo "::add-mask::$OPERATOR_SECRET"
           echo "::add-mask::$WINNER_SECRET"
-          pnpm --filter @presswin/stellar test:testnet
+          pnpm --filter @presswin/stellar test:testnet | tee "$RUNNER_TEMP/flow.log"
+          # The app-free refund script reaches the contract, which refuses a claimed campaign (#5).
+          CAMPAIGN=$(sed -n 's/^CAMPAIGN //p' "$RUNNER_TEMP/flow.log")
+          if bash scripts/refund-testnet.sh "$CONTRACT_ID" "$CAMPAIGN" > "$RUNNER_TEMP/refund.log" 2>&1; then
+            echo "Claimed campaign was refunded"; exit 1
+          fi
+          grep -q "Error(Contract, #5)" "$RUNNER_TEMP/refund.log" || { cat "$RUNNER_TEMP/refund.log"; exit 1; }
+          echo "REFUSED refund script on a claimed campaign"

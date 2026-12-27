@@ -10,6 +10,8 @@ use soroban_sdk::{contract, contractimpl, contracttype, token, Address, BytesN, 
 pub use types::{Campaign, CampaignStatus, Error};
 
 const DAY: u64 = 86_400;
+/// Testnet demonstration only: every campaign holds exactly 10 XLM (7 decimals).
+const DEMO_PRIZE: i128 = 100_000_000;
 /// Longest time entries may stay open.
 const MAX_OPEN: u64 = 90 * DAY;
 const DRAW_WINDOW: u64 = 7 * DAY;
@@ -82,7 +84,7 @@ impl PresswinCore {
         if env.storage().persistent().has(&Key::Campaign(id.clone())) {
             return Err(Error::AlreadyExists);
         }
-        if amount <= 0 {
+        if amount != DEMO_PRIZE {
             return Err(Error::BadAmount);
         }
         let now = env.ledger().timestamp();
