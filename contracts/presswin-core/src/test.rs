@@ -22,6 +22,7 @@ const SIG_1001: [u8; 96] = hex(b"133bf3667cbd5a82de3a24b4e0e9fe5513cc1a0e840368c
 struct Setup<'a> {
     env: Env,
     operator: Address,
+    recovery: Address,
     token: TokenClient<'a>,
     client: PresswinCoreClient<'a>,
 }
@@ -54,6 +55,7 @@ fn setup<'a>() -> Setup<'a> {
     env.mock_all_auths();
     env.ledger().set_timestamp(NOW);
     let operator = Address::generate(&env);
+    let recovery = Address::generate(&env);
     let asset = env
         .register_stellar_asset_contract_v2(Address::generate(&env))
         .address();
@@ -62,6 +64,7 @@ fn setup<'a>() -> Setup<'a> {
         PresswinCore,
         (
             operator.clone(),
+            recovery.clone(),
             asset.clone(),
             BytesN::from_array(&env, &KEY),
             GENESIS,
@@ -72,6 +75,7 @@ fn setup<'a>() -> Setup<'a> {
         token: TokenClient::new(&env, &asset),
         client: PresswinCoreClient::new(&env, &contract),
         operator,
+        recovery,
         env,
     }
 }
@@ -165,7 +169,7 @@ fn refunds_an_unfrozen_campaign_after_the_draw_deadline() {
     assert_eq!(s.client.try_refund(&s.id()), Err(Ok(Error::TooEarly)));
     s.at(CLOSES + 7 * DAY + 1);
     s.client.refund(&s.id());
-    assert_eq!(s.token.balance(&s.operator), PRIZE);
+    assert_eq!(s.token.balance(&s.recovery), PRIZE);
 }
 
 #[test]
@@ -179,7 +183,7 @@ fn refunds_an_unclaimed_prize_after_the_claim_deadline() {
     let late = Address::generate(&s.env);
     assert_eq!(s.client.try_claim(&s.id(), &late), Err(Ok(Error::TooLate)));
     s.client.refund(&s.id());
-    assert_eq!(s.token.balance(&s.operator), PRIZE);
+    assert_eq!(s.token.balance(&s.recovery), PRIZE);
 }
 
 #[test]
@@ -218,4 +222,55 @@ fn neither_party_can_claim_alone() {
         assert!(result.is_err());
     }
     assert_eq!(s.token.balance(&s.client.address), PRIZE);
+}
+
+#[test]
+fn anyone_can_refund_and_only_to_the_recovery_address() {
+    let s = setup();
+    s.fund();
+    s.at(CLOSES + 7 * DAY + 1);
+    s.env.set_auths(&[]);
+    s.client.refund(&s.id());
+    assert_eq!(s.token.balance(&s.recovery), PRIZE);
+    assert_eq!(s.client.try_refund(&s.id()), Err(Ok(Error::BadState)));
+}
+
+#[test]
+fn a_frozen_campaign_that_is_never_drawn_is_recoverable() {
+    let s = setup();
+    s.fund();
+    s.freeze();
+    // Round 1000 is published at 1692806364.
+    s.at(1_692_806_364 + 30 * DAY);
+    assert_eq!(s.client.try_refund(&s.id()), Err(Ok(Error::TooEarly)));
+    s.at(1_692_806_364 + 30 * DAY + 1);
+    s.client.refund(&s.id());
+    assert_eq!(s.token.balance(&s.recovery), PRIZE);
+}
+
+#[test]
+fn a_failed_payout_changes_nothing_and_can_be_retried() {
+    let s = setup();
+    s.fund();
+    s.freeze();
+    s.client.finalize(&s.id(), &s.signature());
+    let winner = Address::generate(&s.env);
+    s.env.set_auths(&[]);
+    assert!(s.client.try_claim(&s.id(), &winner).is_err());
+    assert_eq!(s.client.get(&s.id()).status, CampaignStatus::Finalized);
+    s.env.mock_all_auths();
+    s.client.claim(&s.id(), &winner);
+    assert_eq!(s.token.balance(&winner), PRIZE);
+}
+
+/// A known trust limit, recorded on purpose: winners are entries, not wallets,
+/// so whoever holds the operator key decides which wallet stands for the winner.
+#[test]
+fn known_limit_operator_can_approve_its_own_wallet() {
+    let s = setup();
+    s.fund();
+    s.freeze();
+    s.client.finalize(&s.id(), &s.signature());
+    s.client.claim(&s.id(), &s.operator);
+    assert_eq!(s.token.balance(&s.operator), PRIZE);
 }

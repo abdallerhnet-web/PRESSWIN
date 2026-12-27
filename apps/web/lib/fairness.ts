@@ -17,6 +17,6 @@ export const DRAW_STEPS = [
   },
   {
     title: "Claim or refund",
-    body: "The winner signs with their own Stellar wallet within 7 days. Unclaimed rewards return to PRESSWIN, which funded them.",
+    body: "The winner signs with their own Stellar wallet within 7 days. Unclaimed or undrawn rewards return to PRESSWIN's recovery wallet.",
   },
 ] as const;

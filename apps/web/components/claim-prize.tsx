@@ -25,6 +25,7 @@ export function ClaimPrize({ giveawayId, prize }: { giveawayId: string; prize: s
     start(async () => {
       const result = await prepareClaimAction(giveawayId, wallet.trim());
       setError(result.error);
+      if (result.done) setDone(true);
       if (result.xdr) {
         setWallet(wallet.trim());
         setXdr(result.xdr);

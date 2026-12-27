@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { enterGiveaway } from "@/app/giveaway/[id]/actions";
-import { advanceDrawAction, lockPrizeAction } from "@/app/giveaway/[id]/chain-actions";
+import { advanceDrawAction, lockPrizeAction, refundPrizeAction } from "@/app/giveaway/[id]/chain-actions";
 import { ChainStep } from "@/components/chain-step";
 import { ClaimPrize } from "@/components/claim-prize";
 import { EmptyState } from "@/components/empty-state";
@@ -9,6 +9,7 @@ import { PageShell } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { refundableAfter } from "@presswin/stellar/refund";
 import { isWinner } from "@/lib/chain/campaign";
 import { chain, PRIZE_LABEL } from "@/lib/chain/config";
 import { isAcceptingEntries } from "@/lib/giveaway-input";
@@ -72,20 +73,29 @@ export default async function GiveawayPage({
 
   const who = await viewer(giveaway);
   const funded = giveaway.campaignId !== null;
-  const open = funded && isAcceptingEntries(giveaway);
+  const enterable = funded || giveaway.legacy;
+  const open = enterable && isAcceptingEntries(giveaway);
   const closed = Date.now() >= Date.parse(giveaway.closesAt);
   const drawn = giveaway.status === "drawn" || giveaway.status === "completed";
+  // What the contract says, for the deadlines that decide claims and refunds.
+  const c = chain();
+  const onChain = c && giveaway.campaignId && closed ? await c.stellar.get(giveaway.campaignId).catch(() => null) : null;
+  const after = onChain ? refundableAfter(onChain) : null;
+  const now = Date.now() / 1000;
+  const refundable = after !== null && now > after;
+  const returned = onChain?.status === "Refunded";
+  const claimExpired = onChain?.status === "Finalized" && refundable;
   const winner = drawn && who === "entered" && (await hasWon(giveaway.id));
   const error = enter && Object.hasOwn(ERRORS, enter) ? ERRORS[enter] : null;
 
   return (
     <PageShell title={giveaway.title} intro={`By ${giveaway.organizerName}`}>
       <Card className="max-w-lg break-words">
-        <Badge>{open ? "Open" : drawn ? "Drawn" : closed ? "Closed" : "Awaiting funds"}</Badge>
+        <Badge>{open ? "Open" : returned ? "Reward returned" : drawn ? "Drawn" : closed ? "Closed" : "Awaiting funds"}</Badge>
         <dl className="mt-4 space-y-4 text-sm">
           <div>
             <dt className="text-muted">PRESSWIN-funded testnet demo reward, locked on Stellar</dt>
-            <dd className="mt-1 text-base font-semibold">{funded ? PRIZE_LABEL : "Nothing yet"}</dd>
+            <dd className="mt-1 text-base font-semibold">{returned ? "Returned to PRESSWIN" : funded ? PRIZE_LABEL : "Nothing"}</dd>
           </div>
           <div>
             <dt className="text-muted">Organizer&apos;s advertised reward ({giveaway.prizeType}): not deposited, not verified</dt>
@@ -108,10 +118,10 @@ export default async function GiveawayPage({
           {who === "owner" ? (
             <>
               <ButtonLink href={`/dashboard/${giveaway.id}`} variant="outline">View participants</ButtonLink>
-              {!funded && !closed && (
-                <ChainStep action={lockPrizeAction} giveawayId={giveaway.id} label={`Lock ${PRIZE_LABEL}`} hint="Entries open once the prize is locked. PRESSWIN's test wallet funds it." />
+              {!funded && (!closed || giveaway.legacy) && (
+                <ChainStep action={lockPrizeAction} giveawayId={giveaway.id} label={`Lock ${PRIZE_LABEL}`} hint={giveaway.legacy ? "Adds a PRESSWIN test reward so this giveaway can be drawn." : "Entries open once the prize is locked. PRESSWIN's test wallet funds it."} />
               )}
-              {funded && closed && !drawn && (
+              {funded && closed && !drawn && !returned && !(refundable && onChain?.status === "Funded") && (
                 <ChainStep
                   action={advanceDrawAction}
                   giveawayId={giveaway.id}
@@ -119,14 +129,17 @@ export default async function GiveawayPage({
                   hint={giveaway.status === "frozen" ? "Wait two minutes after freezing." : "Closes the entry list and picks a future random number."}
                 />
               )}
+              {refundable && (
+                <ChainStep action={refundPrizeAction} giveawayId={giveaway.id} label="Return the reward" hint="The deadline has passed. It goes back to PRESSWIN's recovery wallet." />
+              )}
             </>
-          ) : winner && giveaway.status === "drawn" ? (
+          ) : winner && giveaway.status === "drawn" && !claimExpired && !returned ? (
             <ClaimPrize giveawayId={giveaway.id} prize={PRIZE_LABEL} />
           ) : who === "entered" ? (
             <p role="status" className="font-semibold text-accent">
-              {winner ? "You won and claimed the prize." : drawn ? "The draw is over. You did not win." : "You are entered."}
+              {winner ? (giveaway.status === "completed" ? "You won and claimed the prize." : "The claim window has closed.") : drawn ? "The draw is over. You did not win." : "You are entered."}
             </p>
-          ) : !funded ? (
+          ) : !enterable ? (
             <p className="text-sm text-muted">Entries open once the prize is locked.</p>
           ) : !open ? (
             <p className="text-sm text-muted">Entries are closed.</p>
@@ -140,6 +153,12 @@ export default async function GiveawayPage({
             </form>
           )}
         </div>
+        {!funded && giveaway.legacy && (
+          <p className="mt-6 text-sm">Published before PRESSWIN locked rewards. Nothing is held for this giveaway.</p>
+        )}
+        {funded && giveaway.legacy && (
+          <p className="mt-6 text-sm">The demo reward was locked after entries had opened.</p>
+        )}
         {funded && (
           <p className="mt-6 text-sm">
             <a className="underline" href={`/giveaway/${giveaway.id}/proof`}>Proof and verification</a>

@@ -2,6 +2,7 @@
 # Needs a running local Supabase. Builds the app against it and tests the auth forms.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+bash scripts/migration-upgrade.sh
 eval "$(supabase status -o env)"
 export API_URL ANON_KEY SERVICE_ROLE_KEY DB_URL
 pnpm --filter @presswin/database test:integration

@@ -125,7 +125,15 @@ const direct = (user: Person) => ({
 test("nobody can enter until the server records locked funds", async () => {
   assert.match((await enter(player.db)).error?.message ?? "", /not accepting/);
   assert.ok((await owner.db.from("giveaways").update({ stellar_campaign_id: "forged" }).eq("id", giveawayId)).error);
+  for (const forged of [{ stellar_campaign_id: "forged" }, { legacy_unfunded: true }]) {
+    const made = await owner.db.from("giveaways").insert({
+      organizer_id: organizerId, title: "Forged funding", prize_description: "x", prize_type: "other", ...window(), ...forged,
+    });
+    assert.equal(made.error?.code, "42501");
+  }
+  assert.ok((await owner.db.from("giveaways").update({ legacy_unfunded: true }).eq("id", giveawayId)).error);
   await markFunded(giveawayId);
+  assert.match((await owner.db.from("giveaways").update({ status: "cancelled" }).eq("id", giveawayId)).error?.message ?? "", /funded/);
 });
 
 test("one entry per X account, only through the function, and no edits", async () => {

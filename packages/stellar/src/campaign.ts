@@ -29,6 +29,7 @@ export interface OnChainCampaign {
   status: "Funded" | "Frozen" | "Finalized" | "Claimed" | "Refunded";
   amount: bigint;
   closesAt: number;
+  drawDeadline: number;
   claimDeadline: number;
   rulesHash: string;
   snapshotHash: string | null;
@@ -90,6 +91,8 @@ export function campaignClient(config: CampaignClientConfig) {
       invoke("freeze", id(campaignId), bytes(fromHex(snapshotHash)), u32(entryCount), u64(round)),
     finalize: (campaignId: string, signature: Uint8Array) => invoke("finalize", id(campaignId), bytes(signature)),
 
+    refund: (campaignId: string) => invoke("refund", id(campaignId)),
+
     async get(campaignId: string): Promise<OnChainCampaign> {
       const tx = await build(operator.publicKey(), contract.call("get", id(campaignId)), 30);
       const result = await server.simulateTransaction(tx);
@@ -100,6 +103,7 @@ export function campaignClient(config: CampaignClientConfig) {
         status: (Array.isArray(status) ? status[0] : status) as OnChainCampaign["status"],
         amount: raw.amount as bigint,
         closesAt: Number(raw.closes_at),
+        drawDeadline: Number(raw.draw_deadline),
         claimDeadline: Number(raw.claim_deadline),
         rulesHash: toHex(raw.rules_hash as Uint8Array),
         snapshotHash: raw.snapshot_hash ? toHex(raw.snapshot_hash as Uint8Array) : null,

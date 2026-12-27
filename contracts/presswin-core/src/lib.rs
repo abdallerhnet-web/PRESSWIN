@@ -14,6 +14,9 @@ const DAY: u64 = 86_400;
 const MAX_OPEN: u64 = 90 * DAY;
 const DRAW_WINDOW: u64 = 7 * DAY;
 const CLAIM_WINDOW: u64 = 7 * DAY;
+/// A frozen campaign that nobody could draw for this long after its drand round
+/// (for example, the beacon stopped) can be refunded.
+const RECOVERY_WINDOW: u64 = 30 * DAY;
 /// A round must be at least this far ahead when entries are frozen.
 const MIN_LEAD: u64 = 60;
 /// Storage lifetime in ledgers (about 5 seconds each).
@@ -31,6 +34,8 @@ enum Key {
 #[derive(Clone)]
 pub struct Config {
     pub operator: Address,
+    /// Receives every refund. Keep its key apart from the operator's.
+    pub recovery: Address,
     pub token: Address,
     pub drand_key: BytesN<192>,
     pub drand_genesis: u64,
@@ -46,6 +51,7 @@ impl PresswinCore {
     pub fn __constructor(
         env: Env,
         operator: Address,
+        recovery: Address,
         token: Address,
         drand_key: BytesN<192>,
         drand_genesis: u64,
@@ -53,6 +59,7 @@ impl PresswinCore {
     ) {
         let config = Config {
             operator,
+            recovery,
             token,
             drand_key,
             drand_genesis,
@@ -190,14 +197,20 @@ impl PresswinCore {
         Ok(())
     }
 
-    /// Returns the prize to the funder only if it was never frozen in time, or
-    /// the winner did not claim in time. A frozen campaign cannot be cancelled.
+    /// Anyone may call this once a deadline has passed. The prize can only go to
+    /// the recovery address, so no key is needed to unlock it. Allowed when the
+    /// campaign was never frozen, was frozen but could not be drawn, or the
+    /// winner did not claim.
     pub fn refund(env: Env, id: BytesN<32>) -> Result<(), Error> {
         let config = config(&env);
-        config.operator.require_auth();
         let mut campaign = load(&env, &id)?;
         let deadline = match campaign.status {
             CampaignStatus::Funded => campaign.draw_deadline,
+            CampaignStatus::Frozen => {
+                config.drand_genesis
+                    + (campaign.round - 1) * config.drand_period
+                    + RECOVERY_WINDOW
+            }
             CampaignStatus::Finalized => campaign.claim_deadline,
             _ => return Err(Error::BadState),
         };
@@ -208,7 +221,7 @@ impl PresswinCore {
         save(&env, &id, &campaign);
         token::Client::new(&env, &config.token).transfer(
             &env.current_contract_address(),
-            &config.operator,
+            &config.recovery,
             &campaign.amount,
         );
         Ok(())

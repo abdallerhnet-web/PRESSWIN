@@ -18,6 +18,10 @@ const tx = (label: string, h: string) => console.log(`TX ${label} https://stella
 const id = toHex(randomBytes(32));
 const closesAt = now() + 45;
 tx("lock", await client.createAndFund(id, 100_000_000n, closesAt, hash("test rules")));
+await client.refund(id).then(
+  () => { throw new Error("Early refund was accepted"); },
+  () => console.log("REFUSED refund before the deadline"),
+);
 await sleepUntil(closesAt + 15);
 const round = roundAt(now() + 120);
 tx("freeze", await client.freeze(id, hash("test entries"), 5, round));

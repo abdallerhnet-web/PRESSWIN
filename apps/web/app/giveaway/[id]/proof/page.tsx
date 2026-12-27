@@ -29,6 +29,7 @@ export default async function ProofPage({ params }: { params: Promise<{ id: stri
     ["Entries frozen", data.freeze_tx],
     ["Winner drawn", data.draw_tx],
     ["Prize paid", data.claim_tx],
+    ["Reward returned", data.refund_tx],
   ] as const;
 
   return (

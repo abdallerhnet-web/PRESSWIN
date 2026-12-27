@@ -1,5 +1,5 @@
 -- PRESSWIN Task 005: Stellar campaign records, and no entries without locked funds.
--- Additive. giveaways.stellar_campaign_id is only writable by the server (service role).
+-- Additive: no row or entry is deleted. giveaways.stellar_campaign_id is only writable by the server (service role).
 
 create table public.campaign_chain (
   giveaway_id uuid primary key references public.giveaways (id) on delete restrict,
@@ -11,6 +11,7 @@ create table public.campaign_chain (
   draw_tx text,
   claim_tx text,
   claimed_by text,
+  refund_tx text,
   created_at timestamptz not null default now()
 );
 alter table public.campaign_chain enable row level security;
@@ -20,12 +21,20 @@ grant all on public.campaign_chain to service_role;
 create policy campaign_chain_select on public.campaign_chain for select to anon, authenticated
   using (private.is_published(giveaway_id) or private.owns_giveaway(giveaway_id));
 
--- NO FUNDS, NO CAMPAIGN: nobody can enter until the prize is locked on Stellar.
+-- Giveaways published before this migration keep working: they stay listed, keep
+-- accepting entries, and can have the demo reward locked later, even after closing.
+-- Users have no grant on this column, so no new giveaway can claim to be legacy.
+alter table public.giveaways add column legacy_unfunded boolean not null default false;
+update public.giveaways set legacy_unfunded = true where status <> 'draft';
+
+-- NO FUNDS, NO CAMPAIGN for new giveaways: nobody can enter until the server has
+-- recorded a verified lock on Stellar.
 create function private.require_funded() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (
-    select 1 from public.giveaways where id = new.giveaway_id and stellar_campaign_id is not null
+    select 1 from public.giveaways
+    where id = new.giveaway_id and (stellar_campaign_id is not null or legacy_unfunded)
   ) then
     raise exception 'This giveaway is not accepting entries' using errcode = '22023';
   end if;
@@ -34,3 +43,17 @@ end;
 $$;
 create trigger entries_require_funded before insert on public.entries
   for each row execute function private.require_funded();
+
+-- The contract has no cancel, so a funded giveaway cannot be cancelled either.
+create function private.keep_funded_open() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if current_user in ('anon', 'authenticated')
+     and old.stellar_campaign_id is not null and new.status = 'cancelled' then
+    raise exception 'A funded giveaway cannot be cancelled' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+create trigger giveaways_keep_funded before update on public.giveaways
+  for each row execute function private.keep_funded_open();

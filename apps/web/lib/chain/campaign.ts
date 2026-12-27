@@ -3,6 +3,7 @@ import { createSnapshot } from "@presswin/draw-engine";
 import type { EntryId, GiveawayId } from "@presswin/shared";
 import { toHex } from "@presswin/stellar/campaign";
 import { fetchSignature, roundAt, roundTime } from "@presswin/stellar/drand";
+import { refundableAfter } from "@presswin/stellar/refund";
 import { sha256 } from "@presswin/stellar/verify";
 import { PRIZE_LABEL, PRIZE_STROOPS, type Chain } from "./config";
 import type { ListedGiveaway } from "@/lib/giveaways";
@@ -20,9 +21,12 @@ function fail(error: { message: string } | null) {
 
 export async function lockPrize(c: Chain, g: ListedGiveaway): Promise<void> {
   if (g.campaignId) return;
-  const closesAt = Math.floor(Date.parse(g.closesAt) / 1000);
-  if (closesAt <= seconds()) throw new UserError("This giveaway has already closed.");
-  if (closesAt > seconds() + 89 * 86_400) throw new UserError("The closing time must be within 89 days.");
+  const entryEnd = Math.floor(Date.parse(g.closesAt) / 1000);
+  // A giveaway from before funding was required may be locked after it closed.
+  // The contract needs a future time, so it gets one just ahead.
+  if (entryEnd <= seconds() && !g.legacy) throw new UserError("This giveaway has already closed.");
+  const closesAt = Math.max(entryEnd, seconds() + 90);
+  if (closesAt > seconds() + 89 * 86_400) throw new UserError("Lock it within 89 days of the closing time.");
 
   const rules = JSON.stringify({
     version: 1,
@@ -32,17 +36,24 @@ export async function lockPrize(c: Chain, g: ListedGiveaway): Promise<void> {
     organizerAdvertisedRewardNotEscrowed: g.prizeDescription,
     lockedPrize: PRIZE_LABEL,
     lockedPrizeFundedBy: "PRESSWIN (testnet demonstration, no real value)",
+    lockedAfterEntriesOpened: g.legacy,
     closesAt: g.closesAt,
     entry: "One entry per X account.",
     selection: "One winner, drawn from drand quicknet and verified by the Stellar contract.",
-    claim: "The winner signs with their own Stellar wallet within 7 days of the draw.",
-    refund: "The prize returns to the funder if not drawn within 7 days of closing or not claimed in time.",
+    claim: "The winner signs with their own Stellar wallet within 7 days of the draw. PRESSWIN approves which wallet is the winner's.",
+    refund: "No early cancellation. The reward returns to PRESSWIN's recovery wallet if not frozen within 7 days of closing, not drawn within 30 days of freezing, or not claimed within 7 days of the draw.",
   });
+  const rulesHash = await hash(rules);
   const campaignId = await campaignIdFor(g.id);
   // A retry after a half-finished attempt finds the campaign already on chain.
   const existing = await c.stellar.get(campaignId).catch(() => null);
-  const fundTx = existing ? null : await c.stellar.createAndFund(campaignId, PRIZE_STROOPS, closesAt, await hash(rules));
-  if (existing && existing.rulesHash !== (await hash(rules))) throw new UserError("The rules changed after funding.");
+  const fundTx = existing ? null : await c.stellar.createAndFund(campaignId, PRIZE_STROOPS, closesAt, rulesHash);
+
+  // Read the lock back from the contract before opening entries.
+  const locked = await c.stellar.get(campaignId);
+  if (locked.status !== "Funded" || locked.amount !== PRIZE_STROOPS || locked.rulesHash !== rulesHash) {
+    throw new Error("The lock on Stellar does not match this giveaway");
+  }
 
   fail((await c.db.from("campaign_chain").upsert({
     giveaway_id: g.id,
@@ -70,13 +81,18 @@ export async function entryIds(c: Chain, giveawayId: string): Promise<EntryId[]>
 export async function advanceDraw(c: Chain, g: ListedGiveaway): Promise<void> {
   if (!g.campaignId) throw new UserError("The prize is not locked yet.");
   if (Date.now() < Date.parse(g.closesAt)) throw new UserError("Entries are still open.");
+  if (g.status === "cancelled") throw new UserError("This giveaway was cancelled.");
   let onChain = await c.stellar.get(g.campaignId);
 
+  if (onChain.status === "Refunded") throw new UserError("The reward was already returned.");
   if (onChain.status === "Funded") {
+    if (seconds() < onChain.closesAt) throw new UserError("Try again in two minutes.");
+    if (seconds() > onChain.drawDeadline) throw new UserError("The draw window has passed. The reward can be returned.");
+    // Check first, so an empty giveaway is not left frozen.
+    if (!(await entryIds(c, g.id)).length) throw new UserError("Nobody entered, so there is nothing to draw.");
     // Lock the entry list in the database before reading it.
     fail((await c.db.from("giveaways").update({ status: "frozen" }).eq("id", g.id)).error);
     const ids = await entryIds(c, g.id);
-    if (!ids.length) throw new UserError("Nobody entered, so there is nothing to draw.");
     const snapshot = await createSnapshot(g.id as GiveawayId, ids);
     const tx = await c.stellar.freeze(g.campaignId, snapshot.hash, snapshot.entryCount, roundAt(seconds() + 120));
     fail((await c.db.from("campaign_chain").update({ freeze_tx: tx }).eq("giveaway_id", g.id)).error);
@@ -116,7 +132,19 @@ export async function isWinner(c: Chain, giveawayId: string, userId: string): Pr
   return entry.data?.user_id === userId;
 }
 
-export async function recordClaim(c: Chain, giveawayId: string, wallet: string, tx: string): Promise<void> {
-  fail((await c.db.from("campaign_chain").update({ claim_tx: tx, claimed_by: wallet }).eq("giveaway_id", giveawayId)).error);
+export async function recordClaim(c: Chain, giveawayId: string, wallet: string, tx: string | null): Promise<void> {
+  fail((await c.db.from("campaign_chain").update({ claimed_by: wallet, ...(tx && { claim_tx: tx }) }).eq("giveaway_id", giveawayId)).error);
   fail((await c.db.from("giveaways").update({ status: "completed" }).eq("id", giveawayId)).error);
+}
+
+/** Returns an unclaimed or undrawn reward to the recovery wallet. */
+export async function refundPrize(c: Chain, g: ListedGiveaway): Promise<void> {
+  if (!g.campaignId) throw new UserError("Nothing is locked.");
+  const onChain = await c.stellar.get(g.campaignId);
+  // An earlier attempt reached Stellar but was not recorded.
+  if (onChain.status === "Refunded") return;
+  const after = refundableAfter(onChain);
+  if (after === null || seconds() <= after) throw new UserError("The reward cannot be returned yet.");
+  const tx = await c.stellar.refund(g.campaignId);
+  fail((await c.db.from("campaign_chain").update({ refund_tx: tx }).eq("giveaway_id", g.id)).error);
 }

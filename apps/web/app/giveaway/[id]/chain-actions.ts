@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isAccountAddress } from "@presswin/stellar/campaign";
-import { advanceDraw, isWinner, lockPrize, recordClaim, UserError } from "@/lib/chain/campaign";
+import { advanceDraw, isWinner, lockPrize, recordClaim, refundPrize, UserError } from "@/lib/chain/campaign";
 import { chain } from "@/lib/chain/config";
 import { isUuid } from "@/lib/giveaway-input";
 import { getGiveaway } from "@/lib/giveaways";
@@ -57,11 +57,21 @@ export async function advanceDrawAction(_: ActionResult, form: FormData): Promis
   return ownerStep(form, advanceDraw);
 }
 
+export async function refundPrizeAction(_: ActionResult, form: FormData): Promise<ActionResult> {
+  return ownerStep(form, refundPrize);
+}
+
 export async function prepareClaimAction(giveawayId: string, wallet: string): Promise<ActionResult> {
   try {
     const { user, c, giveaway } = await context(giveawayId);
     if (!giveaway.campaignId || !(await isWinner(c, giveaway.id, user.id))) {
       throw new UserError("Only the winner can claim.");
+    }
+    // A payout that succeeded but was not recorded is recorded now, not repeated.
+    const onChain = await c.stellar.get(giveaway.campaignId);
+    if (onChain.status === "Claimed" && onChain.claimedBy) {
+      await recordClaim(c, giveaway.id, onChain.claimedBy, null);
+      return { error: null, done: true };
     }
     if (!isAccountAddress(wallet)) throw new UserError("Enter a Stellar address starting with G.");
     return { error: null, xdr: await c.stellar.prepareClaim(giveaway.campaignId, wallet) };

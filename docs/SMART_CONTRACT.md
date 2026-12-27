@@ -9,23 +9,29 @@ fixed at deployment (native XLM).
 | freeze | operator | Funded, closed, within 7 days of closing | entry snapshot and future drand round committed, Frozen |
 | finalize | anyone | Frozen | drand signature verified on-chain, winner derived, Finalized |
 | claim | recipient and operator | Finalized, within 7 days | prize paid once, Claimed |
-| refund | operator | see below | prize returned to the funder |
+| refund | nobody needed | a deadline has passed | prize to the recovery address |
 | get, config | anyone | always | read |
 
-The constructor fixes operator, token and drand key. There is no setter, admin
+The constructor fixes operator, recovery address, token and drand key. There is no setter, admin
 withdrawal or upgrade function.
 
 ## Funding
 A campaign and its full prize are created in one transaction, so none exists
 unfunded. On testnet the PRESSWIN wallet is the funder, not the organizer.
 
-## Refunds, cancellation, unclaimed prizes
-- No cancellation: a locked prize cannot be withdrawn early.
-- Never frozen (including zero entries): refundable 7 days after closing.
-- Unclaimed: refundable 7 days after the draw.
-- Frozen but not drawn: not refundable; anyone can finalize at any later time.
-- Failed payment: the whole transaction reverts and can be retried.
-- Disputes: no on-chain arbitration or override exists.
+## Refunds, cancellation, failures
+Refunds go only to the recovery address, and anyone can trigger them.
+
+| Case | What happens |
+| --- | --- |
+| Cancellation | Not possible once locked. The database also blocks it. |
+| Never frozen, including no entries | Refundable 7 days after closing |
+| Frozen, not drawn | Anyone can finalize; refundable 30 days after the drand round |
+| Winner never claims | Refundable 7 days after the draw |
+| Payout fails | Whole transaction reverts; retry within the claim window |
+
+A lost operator key stops claims, but the prize still returns to the recovery
+address. Losing the recovery key too would lose the prize. No on-chain disputes.
 
 ## Draw
 drand quicknet. seed = SHA-256("presswin:draw:v1" || contract address XDR ||
@@ -38,5 +44,6 @@ largest multiple of the entry count, else taken modulo the entry count.
   visible but does not prove the list was complete or honest.
 - The recipient's signature proves wallet control. That the wallet belongs to
   the winning X account is confirmed by the operator, who could approve another.
-- A lost operator key stops claims and refunds; funds then stay locked.
+- The operator key holder can approve its own wallet as the winner's after a draw.
+  It cannot change the drawn entry. Removing this needs a wallet or key committed at entry.
 - The on-chain rules hash is only useful if the app publishes the hashed text.

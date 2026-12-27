@@ -31,9 +31,10 @@ jobs:
           set -euo pipefail
           stellar keys generate op --network testnet --fund
           stellar keys generate winner --network testnet --fund
+          stellar keys generate recovery --network testnet --fund
           TOKEN=$(stellar contract id asset --asset native --network testnet)
           CONTRACT_ID=$(stellar contract deploy --wasm "$WASM" --source op --network testnet -- \
-            --operator "$(stellar keys address op)" --token "$TOKEN" \
+            --operator "$(stellar keys address op)" --recovery "$(stellar keys address recovery)" --token "$TOKEN" \
             --drand_key "$DRAND_KEY" --drand_genesis 1692803367 --drand_period 3)
           echo "Contract https://stellar.expert/explorer/testnet/contract/$CONTRACT_ID"
           export CONTRACT_ID
