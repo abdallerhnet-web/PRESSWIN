@@ -14,6 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install -g @devcontainers/cli@0
+      # GitHub's runner does not load the older firewall modules the inner Docker asks for.
+      - run: sudo modprobe -a iptable_nat iptable_filter ip6table_nat ip6table_filter
       - run: devcontainer up --workspace-folder .
       - name: Docker inside the container is ready
         run: |
