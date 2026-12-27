@@ -1,39 +1,27 @@
-# Deploys the contract to testnet for the operator named in
-# contracts/testnet-operator.txt. Line 1: operator public key. Line 2: recovery
-# public key, which receives refunds. Both are required and must differ. No repository secrets are used:
-# a throwaway account pays for the deployment and gets no control over it.
+# Deploys the contract to testnet. Runs only when a tag named deploy-testnet-*
+# is pushed, and waits for approval if the testnet-deploy environment has
+# required reviewers. Public keys come from contracts/testnet-operator.txt at the
+# tagged commit (line 1 operator, line 2 recovery). No repository secrets are used.
 name: deploy testnet
 on:
   push:
-    branches: [task-005-draw]
-    paths: ["contracts/testnet-operator.txt"]
+    tags: ["deploy-testnet-*"]
 permissions:
   contents: read
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: testnet-deploy
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - run: rustup update stable && rustup default stable && rustup target add wasm32v1-none
       - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
       - run: stellar contract build --locked --manifest-path contracts/presswin-core/Cargo.toml
       - name: Deploy
         run: |
           set -euo pipefail
-          OPERATOR=$(sed -n 1p contracts/testnet-operator.txt | tr -d '[:space:]')
-          RECOVERY=$(sed -n 2p contracts/testnet-operator.txt | tr -d '[:space:]')
-          for KEY in "$OPERATOR" "$RECOVERY"; do
-            [[ "$KEY" =~ ^G[A-Z2-7]{55}$ ]] || { echo "Not a public key"; exit 1; }
-          done
-          [[ "$OPERATOR" != "$RECOVERY" ]] || { echo "Operator and recovery must differ"; exit 1; }
-          DRAND_KEY=$(sed -n 's/^  DRAND_KEY: //p' .github/workflows/testnet-check.yml)
-          stellar keys generate deployer --network testnet --fund
-          TOKEN=$(stellar contract id asset --asset native --network testnet)
-          ID=$(stellar contract deploy --wasm contracts/presswin-core/target/wasm32v1-none/release/presswin_core.wasm \
-            --source deployer --network testnet -- --operator "$OPERATOR" --recovery "$RECOVERY" --token "$TOKEN" \
-            --drand_key "$DRAND_KEY" --drand_genesis 1692803367 --drand_period 3)
-          echo "PRESSWIN_CONTRACT_ID=$ID" | tee -a "$GITHUB_STEP_SUMMARY"
-          # Read the settings back from the chain for review.
-          stellar contract invoke --id "$ID" --source deployer --network testnet --send=no -- config \
-            | tee -a "$GITHUB_STEP_SUMMARY"
+          bash scripts/deploy-testnet.sh "$(sed -n 1p contracts/testnet-operator.txt | tr -d '[:space:]')" \
+            "$(sed -n 2p contracts/testnet-operator.txt | tr -d '[:space:]')" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -83,6 +83,6 @@ tests, builds, checks every route and compiles the contract. Read the result in 
 1. Run any new file in `supabase/migrations/` in the Supabase SQL Editor before deploying.
 2. Create a testnet account and fund it with Friendbot. This is the operator.
 3. Set in Vercel, server only: `STELLAR_OPERATOR_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `PRESSWIN_CONTRACT_ID`.
-4. Deploy the contract with that operator's public key (see `.github/workflows/testnet-check.yml` for the arguments).
+4. Deploy the contract: see `docs/TESTNET_DEPLOYMENT.md`.
 
 Without those three variables, giveaways cannot be funded and so accept no entries.

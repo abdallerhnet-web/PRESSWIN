@@ -13,6 +13,13 @@ Do not merge `task-005-draw` into `main` until the configuration below is approv
 | Recovery | public key 2, a different account |
 | Randomness | drand quicknet |
 
+The limit is in the contract (`contracts/presswin-core/src/lib.rs`): any amount
+other than 100,000,000 stroops fails with `BadAmount`, whoever calls it, and the
+contract tests check this. It applies per campaign, not to the total across campaigns.
+
+| Setting | Value |
+| --- | --- |
+
 Vercel, **Production** environment, marked Sensitive:
 
 | Variable | Value |
@@ -26,7 +33,7 @@ that are never funded on mainnet. The recovery secret is never put in Vercel, Gi
 
 ## Order
 
-1. Deploy the contract (commit the two public keys; the workflow prints the ID).
+1. Deploy the contract (see "Deploying" below; the run prints the ID).
 2. Add the three variables in Vercel.
 3. In Supabase SQL Editor, note the counts:
    `select (select count(*) from giveaways) as giveaways, (select count(*) from entries) as entries;`
@@ -66,14 +73,82 @@ where c.claim_tx is null and c.refund_tx is null;
 | Frozen, not drawn | Anyone can finalize; otherwise refund 30 days after the drand round |
 | Drawn, not claimed | Winner can claim only if the app is restored within 7 days; otherwise refund |
 
-After the deadline anyone can call `refund`, with no key and no app: commit the
-contract and campaign IDs to `contracts/testnet-refund.txt` on `task-005-draw`.
-The reward goes to the recovery address only. Nothing refunds automatically.
-The contract keeps campaign records for about 115 days; after that Stellar archives
-them, and they must be restored before a refund.
+See "Refunding after a deadline" below.
+
+## Deploying
+
+Nothing deploys on a normal push. Once, in the repository on GitHub:
+Settings → Environments → New environment `testnet-deploy` → Required reviewers →
+add yourself → Save. Leave "Prevent self-review" off, or you cannot approve your
+own run. Do this first: GitHub otherwise creates the environment with no approval.
+
+Each deployment:
+
+1. Create `contracts/testnet-operator.txt` on branch `task-005-draw`: line 1 the
+   operator G address, line 2 the recovery G address. Committing it deploys nothing.
+2. Releases → Draft a new release → new tag `deploy-testnet-1` (then `-2`, ...),
+   target `task-005-draw`, mark as pre-release, Publish.
+3. Actions → "deploy testnet" → the waiting run → Review deployments → Approve.
+4. Copy `PRESSWIN_CONTRACT_ID` from the run summary.
+
+Check that the run summary's `config` shows your operator and recovery addresses.
+Each run creates a new contract; campaigns locked in an older one stay there.
+
+## Refunding after a deadline
+
+| State | Refund accepted after |
+| --- | --- |
+| Funded (never frozen) | `draw_deadline`: closing time + 7 days |
+| Frozen (never drawn) | drand round time + 30 days, where round time = 1692803367 + (round - 1) × 3 |
+| Finalized (never claimed) | `claim_deadline`: draw time + 7 days |
+
+Claimed and Refunded campaigns cannot be refunded. Anyone can send the refund;
+the money can only go to the recovery address. Nothing refunds automatically.
+Records are kept about 115 days; after that they must be restored first.
+
+**From a phone:** create or edit `contracts/testnet-refund.txt` on `task-005-draw`
+(line 1 contract ID, line 2 campaign ID) and commit. Open the "refund testnet" run.
+
+**From a computer** with Stellar CLI 30, `jq` and `curl`, in the repository:
+
+```bash
+bash scripts/refund-testnet.sh CONTRACT_ID CAMPAIGN_ID
+```
+
+**By hand**, the command underneath:
+
+```bash
+stellar keys generate refunder --network testnet --fund
+stellar contract invoke --id CONTRACT_ID --source refunder --network testnet -- get --id CAMPAIGN_ID
+stellar contract invoke --id CONTRACT_ID --source refunder --network testnet --send=yes -- refund --id CAMPAIGN_ID
+```
+
+**Verifying.** The script prints the recovery address, the refund time, the
+balance before and after and the transaction link, and ends with `VERIFIED` only
+if the campaign reads `Refunded` and the recovery balance rose by 10 XLM. To check
+independently:
+
+- Open the transaction on stellar.expert: it must be successful and show a
+  10 XLM transfer from the contract to the recovery address.
+- `https://horizon-testnet.stellar.org/transactions/TX_HASH` shows `"successful": true`.
+- `stellar contract invoke --id CONTRACT_ID --source refunder --network testnet --send=no -- config`
+  shows the `recovery` address. Compare it with the one you generated.
+
+`Error(Contract, #6)` means too early; `#5` means the state cannot be refunded.
+
+A successful refund has been tested in contract unit tests, not on testnet,
+because the shortest real deadline is 7 days.
+
+## Keys used by the workflows
+
+The deployer and refunder are temporary testnet accounts with no authority over
+the contract. The scripts keep their keys in a temporary directory that is deleted
+on exit, never print them, and the workflows upload no artifacts and use no cache.
+GitHub discards the runner after the job. No operator or recovery secret is ever
+given to GitHub.
 
 ## Who can deploy
 
-`.github/workflows/deploy-testnet.yml` runs only on a push to `task-005-draw` that
-changes `contracts/testnet-operator.txt`, so only people with write access. It has
-read-only repository permission and no secrets, and pins its actions by commit.
+Only someone with write access can push a `deploy-testnet-*` tag, and with the
+reviewer rule only you can approve the run. The workflow has read-only repository
+permission and no secrets, and pins its actions by commit.
