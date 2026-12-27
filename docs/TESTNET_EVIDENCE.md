@@ -19,3 +19,17 @@ TX draw_tx https://stellar.expert/explorer/testnet/tx/c72356f06a6e0b3c0fb23f6ecb
 TX claim_tx https://stellar.expert/explorer/testnet/tx/5a06ad46b590a6738f7d107aedf8fd485a34acc976fc95b46a9fc1c2ec08591c
 PASS app flow
 ```
+
+## Second run: independent verifier and three-lock limit (27 December 2026)
+
+[GitHub Actions run 52162479995](https://github.com/abdallerhnet-web/PRESSWIN/actions/runs/52162479995).
+This contract includes the limit; the record above is from the earlier contract and is kept.
+
+- [Contract](https://stellar.expert/explorer/testnet/contract/CAZ4HMBSRMBL3ID4XIVCA2LI35UQXXZO4R64MOG2Q3NY3HJ4N4WFQMR5), code hash `5452babc36af4b9e4210fd0a282c4fef12b688ef96f787d7e2954c018ef48fe8`
+- [Lock](https://stellar.expert/explorer/testnet/tx/1a4221377bc3ca70cd167bed041ee02756c852cf261bce6d80ef9e6697d05ca6),
+  [freeze](https://stellar.expert/explorer/testnet/tx/0e6be0d3b027114cbaeeba7939282f0e28089dd01af812fa943e6ff30428116a),
+  [draw](https://stellar.expert/explorer/testnet/tx/213cc971e82c5bb7416a16ec87b61ab1ca059e9db9c24c799d27c2e30ead3b20),
+  [claim](https://stellar.expert/explorer/testnet/tx/d73c0b080a97b1a63dd0369056588a57f3b0109a83863e9ea413637ef1eb8a49)
+- Evidence file: [evidence/2026-12-27-app-draw.json](evidence/2026-12-27-app-draw.json)
+
+Verify it yourself with [VERIFY_A_DRAW.md](VERIFY_A_DRAW.md).

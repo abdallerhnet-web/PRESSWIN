@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [task-005-draw]
-    paths: [".github/workflows/testnet-check.yml", "contracts/**", "packages/stellar/**", "scripts/refund-testnet.sh", "scripts/deploy-testnet.sh", ".github/workflows/deploy-testnet.yml", "apps/web/**", "packages/**", "supabase/**", "scripts/app-testnet.sh"]
+    paths: [".github/workflows/testnet-check.yml", "contracts/**", "packages/stellar/**", "scripts/refund-testnet.sh", "scripts/deploy-testnet.sh", ".github/workflows/deploy-testnet.yml", "apps/web/**", "packages/**", "supabase/**", "scripts/app-testnet.sh", "docs/evidence/**"]
 permissions:
   contents: read
 env:
@@ -91,11 +91,14 @@ jobs:
           supabase stop
           mkdir "$RUNNER_TEMP/verifier"
           cp packages/stellar/verify-draw.mjs "$RUNNER_TEMP/evidence.json" "$RUNNER_TEMP/verifier/"
+          cp -r docs/evidence "$RUNNER_TEMP/verifier/published"
           BUILT="$PWD/$WASM"
           ENTRY=$(cat "$RUNNER_TEMP/evidence.json.entry")
           cd "$RUNNER_TEMP/verifier"
           npm install --no-audit --no-fund @stellar/stellar-sdk@16 @noble/curves@1.9.7
           node verify-draw.mjs evidence.json --wasm "$BUILT" --entry "$ENTRY"
+          # The evidence kept in the repository, from an earlier run, still verifies.
+          for file in published/*.json; do node verify-draw.mjs "$file"; done
           # Tampered evidence must be refused.
           refused() {
             jq "$2" evidence.json > tampered.json

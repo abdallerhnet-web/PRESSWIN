@@ -1,0 +1,11 @@
+{
+  "format": "presswin:evidence:v1",
+  "giveawayId": "8becd0c6-f105-4b68-bf26-c353b0206a59",
+  "contractId": "CAZ4HMBSRMBL3ID4XIVCA2LI35UQXXZO4R64MOG2Q3NY3HJ4N4WFQMR5",
+  "campaignId": "2b1dcc53329f67f5f213ca2373d7d13ea32469ed1036cdb4b8d7c9acad533b98",
+  "rules": "{\"version\":1,\"giveawayId\":\"8becd0c6-f105-4b68-bf26-c353b0206a59\",\"title\":\"Testnet flow 094df81c\",\"description\":\"\",\"organizerAdvertisedRewardNotEscrowed\":\"Test prize\",\"lockedPrize\":\"10 test XLM\",\"lockedPrizeFundedBy\":\"PRESSWIN (testnet demonstration, no real value)\",\"lockedAfterEntriesOpened\":false,\"closesAt\":\"2026-12-27T19:57:00+00:00\",\"entry\":\"One entry per X account.\",\"selection\":\"One winner, drawn from drand quicknet and verified by the Stellar contract.\",\"claim\":\"The winner signs with their own Stellar wallet within 7 days of the draw. PRESSWIN approves which wallet is the winner's.\",\"knownLimitation\":\"PRESSWIN approves which wallet belongs to the winner. Whoever holds PRESSWIN's operator key could approve a different wallet and take an unclaimed reward. PRESSWIN is not fully trustless.\",\"refund\":\"No early cancellation. The reward returns to PRESSWIN's recovery wallet if not frozen within 7 days of closing, not drawn within 30 days of freezing, or not claimed within 7 days of the draw.\"}",
+  "entries": [
+    "09f0142f-7253-4d68-9ae7-4b4ffcd04a3b",
+    "50945d0d-5060-4f3b-bfc5-5ca9b5a1eed4"
+  ]
+}
