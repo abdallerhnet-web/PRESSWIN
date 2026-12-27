@@ -17,9 +17,6 @@ The limit is in the contract (`contracts/presswin-core/src/lib.rs`): any amount
 other than 100,000,000 stroops fails with `BadAmount`, whoever calls it, and the
 contract tests check this. It applies per campaign, not to the total across campaigns.
 
-| Setting | Value |
-| --- | --- |
-
 Vercel, **Production** environment, marked Sensitive:
 
 | Variable | Value |
