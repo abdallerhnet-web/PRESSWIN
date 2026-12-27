@@ -36,6 +36,7 @@ export default async function ProofPage({ params }: { params: Promise<{ id: stri
       <div className="max-w-lg space-y-4 break-words">
         <Card>
           <p className="font-semibold">Stellar testnet records</p>
+          <p className="mt-2 text-sm text-muted">These cover only the 10 test XLM demo reward funded by PRESSWIN. Nothing the organizer advertises is deposited or verified.</p>
           <ul className="mt-3 space-y-2 text-sm">
             <li><a className="underline" href={`${EXPLORER}/contract/${data.contract_id}`}>Contract</a></li>
             {steps.map(([label, tx]) => (

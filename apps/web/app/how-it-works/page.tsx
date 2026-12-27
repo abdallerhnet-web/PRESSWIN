@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/card";
 export const metadata: Metadata = { title: "How it works" };
 
 const LIMITS = [
-  "This is the planned design. It is not built or audited yet.",
+  "This runs on Stellar testnet and is not audited. Nothing here has real value.",
+  "Only PRESSWIN's test reward is locked. Rewards an organizer advertises are not deposited or verified.",
   "The draw is not trustless. PRESSWIN and the organizer decide which entries are eligible before the list is frozen.",
   "Social login makes fake accounts harder, not impossible.",
   "The randomness comes from an external public beacon (drand), which you have to trust as a group.",
@@ -14,7 +15,7 @@ const LIMITS = [
 
 export default function HowItWorksPage() {
   return (
-    <PageShell title="How fairness works" intro="What we plan to make checkable, and what you still have to trust.">
+    <PageShell title="How fairness works" intro="What you can check, and what you still have to trust.">
       <DrawSteps />
       <Card className="mt-6">
         <h2 className="text-lg font-semibold">Limits you should know</h2>

@@ -28,7 +28,7 @@ export default function HomePage() {
       </section>
 
       <section className="pb-16" aria-labelledby="flow">
-        <h2 id="flow" className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">How a draw will work</h2>
+        <h2 id="flow" className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">How a draw works</h2>
         <DrawSteps />
       </section>
 

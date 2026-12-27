@@ -84,11 +84,11 @@ export default async function GiveawayPage({
         <Badge>{open ? "Open" : drawn ? "Drawn" : closed ? "Closed" : "Awaiting funds"}</Badge>
         <dl className="mt-4 space-y-4 text-sm">
           <div>
-            <dt className="text-muted">Locked on Stellar testnet</dt>
+            <dt className="text-muted">PRESSWIN-funded testnet demo reward, locked on Stellar</dt>
             <dd className="mt-1 text-base font-semibold">{funded ? PRIZE_LABEL : "Nothing yet"}</dd>
           </div>
           <div>
-            <dt className="text-muted">Organizer&apos;s description ({giveaway.prizeType}, not held by PRESSWIN)</dt>
+            <dt className="text-muted">Organizer&apos;s advertised reward ({giveaway.prizeType}): not deposited, not verified</dt>
             <dd className="mt-1 text-base font-semibold">{giveaway.prizeDescription}</dd>
           </div>
           <div>

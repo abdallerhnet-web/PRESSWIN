@@ -1,7 +1,7 @@
 export const DRAW_STEPS = [
   {
-    title: "Fund the prize",
-    body: "The organizer locks the prize in a Stellar smart contract before entries open.",
+    title: "Lock the reward",
+    body: "PRESSWIN locks 10 test XLM in a Stellar smart contract before entries open. It is a testnet demo reward, not the organizer's money.",
   },
   {
     title: "Collect entries",
@@ -13,10 +13,10 @@ export const DRAW_STEPS = [
   },
   {
     title: "Draw the winner",
-    body: "When that round is published, it decides the winner. Anyone will be able to re-run the calculation.",
+    body: "When that round is published, it decides the winner. Anyone can re-run the calculation.",
   },
   {
     title: "Claim or refund",
-    body: "Winners claim within a set window. Winners need a Stellar address at this point. Unclaimed prizes go back to the organizer.",
+    body: "The winner signs with their own Stellar wallet within 7 days. Unclaimed rewards return to PRESSWIN, which funded them.",
   },
 ] as const;

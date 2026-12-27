@@ -1,9 +1,9 @@
 //! drand values are real quicknet data (chain 52db9ba7...e971).
 use super::{draw::hex, CampaignStatus, Error, PresswinCore, PresswinCoreClient};
 use soroban_sdk::{
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
-    Address, BytesN, Env,
+    Address, BytesN, Env, IntoVal,
 };
 
 const GENESIS: u64 = 1_692_803_367;
@@ -191,5 +191,31 @@ fn needs_signatures_to_move_funds() {
     s.env.set_auths(&[]);
     let thief = Address::generate(&s.env);
     assert!(s.client.try_claim(&s.id(), &thief).is_err());
+    assert_eq!(s.token.balance(&s.client.address), PRIZE);
+}
+
+#[test]
+fn neither_party_can_claim_alone() {
+    let s = setup();
+    s.fund();
+    s.freeze();
+    s.client.finalize(&s.id(), &s.signature());
+    let thief = Address::generate(&s.env);
+    // First only the recipient signs, then only the operator.
+    for signer in [&thief, &s.operator] {
+        let result = s
+            .client
+            .mock_auths(&[MockAuth {
+                address: signer,
+                invoke: &MockAuthInvoke {
+                    contract: &s.client.address,
+                    fn_name: "claim",
+                    args: (s.id(), thief.clone()).into_val(&s.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .try_claim(&s.id(), &thief);
+        assert!(result.is_err());
+    }
     assert_eq!(s.token.balance(&s.client.address), PRIZE);
 }

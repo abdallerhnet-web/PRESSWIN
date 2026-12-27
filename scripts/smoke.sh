@@ -2,6 +2,11 @@
 # Starts the built app and checks that public routes load and the dashboard is guarded.
 set -euo pipefail
 cd "$(dirname "$0")/../apps/web"
+# Server secrets must not be referenced by anything sent to browsers.
+if grep -rqE "STELLAR_OPERATOR_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY" .next/static; then
+  echo "Server secret referenced in browser code"
+  exit 1
+fi
 PORT="${PORT:-3123}"
 node_modules/.bin/next start -p "$PORT" &
 SERVER=$!

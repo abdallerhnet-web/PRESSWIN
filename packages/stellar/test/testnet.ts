@@ -1,6 +1,6 @@
 /** Full campaign flow on testnet through the app's own library. Run in CI. */
 import { createHash, randomBytes } from "node:crypto";
-import { Address, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Address, BASE_FEE, Contract, Keypair, nativeToScVal, rpc, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { campaignClient, fromHex, toHex } from "../src/campaign";
 import { DRAND, fetchSignature, roundAt, roundTime } from "../src/drand";
 import { sameSignature, winnerIndex } from "../src/verify";
@@ -30,6 +30,31 @@ await client.submitClaim(id, winner.publicKey(), unsigned).then(
   () => { throw new Error("Unsigned claim was accepted"); },
   () => console.log("Unsigned claim refused"),
 );
+// Attacks sent straight to the network, around the app's own checks.
+const server = new rpc.Server("https://soroban-testnet.stellar.org");
+const attacker = Keypair.random();
+if (!(await fetch(`https://friendbot.stellar.org?addr=${attacker.publicKey()}`)).ok) throw new Error("Friendbot failed");
+async function mustFail(label: string, transaction: Transaction) {
+  const sent = await server.sendTransaction(transaction);
+  if (sent.status === "PENDING" && (await server.pollTransaction(sent.hash, { attempts: 30 })).status === "SUCCESS") {
+    throw new Error(`${label} succeeded`);
+  }
+  console.log(`REFUSED ${label}`);
+}
+// The winner's claim, signed by someone else.
+const stolen = TransactionBuilder.fromXDR(unsigned, passphrase) as Transaction;
+stolen.sign(attacker);
+await mustFail("winner claim signed by another wallet", stolen);
+// The attacker's own claim, without the operator's approval.
+const own = new TransactionBuilder(await server.getAccount(attacker.publicKey()), { fee: BASE_FEE, networkPassphrase: passphrase })
+  .addOperation(new Contract(CONTRACT_ID).call("claim", nativeToScVal(fromHex(id), { type: "bytes" }), new Address(attacker.publicKey()).toScVal()))
+  .setTimeout(60)
+  .build();
+const prepared = await server.prepareTransaction(own);
+prepared.sign(attacker);
+await mustFail("claim without operator approval", prepared);
+if ((await client.get(id)).status !== "Finalized") throw new Error("Prize moved");
+
 const claim = TransactionBuilder.fromXDR(unsigned, passphrase);
 claim.sign(winner); // Stands in for the winner's wallet.
 tx("claim", await client.submitClaim(id, winner.publicKey(), claim.toXDR()));
