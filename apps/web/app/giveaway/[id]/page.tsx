@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { refundableAfter } from "@presswin/stellar/refund";
 import { isWinner } from "@/lib/chain/campaign";
 import { chain, PRIZE_LABEL } from "@/lib/chain/config";
+import { OPERATOR_LIMIT } from "@/lib/disclosure";
 import { isAcceptingEntries } from "@/lib/giveaway-input";
 import { getGiveaway, type ListedGiveaway } from "@/lib/giveaways";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -165,7 +166,8 @@ export default async function GiveawayPage({
           </p>
         )}
         <p className="mt-6 text-xs text-muted">
-          Testnet demonstration. The locked XLM has no real value and comes from PRESSWIN&apos;s test wallet, not the organizer.
+          Testnet demonstration. The reward is fixed at 10 test XLM, has no real value and is funded by PRESSWIN, not the organizer.
+          {` ${OPERATOR_LIMIT}`}
         </p>
       </Card>
     </PageShell>

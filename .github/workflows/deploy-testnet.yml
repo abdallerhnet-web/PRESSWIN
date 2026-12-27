@@ -1,6 +1,6 @@
 # Deploys the contract to testnet for the operator named in
-# contracts/testnet-operator.txt. Line 1: operator public key. Line 2, optional:
-# the public key that receives refunds (defaults to the operator). No repository secrets are used:
+# contracts/testnet-operator.txt. Line 1: operator public key. Line 2: recovery
+# public key, which receives refunds. Both are required and must differ. No repository secrets are used:
 # a throwaway account pays for the deployment and gets no control over it.
 name: deploy testnet
 on:
@@ -23,10 +23,10 @@ jobs:
           set -euo pipefail
           OPERATOR=$(sed -n 1p contracts/testnet-operator.txt | tr -d '[:space:]')
           RECOVERY=$(sed -n 2p contracts/testnet-operator.txt | tr -d '[:space:]')
-          RECOVERY=${RECOVERY:-$OPERATOR}
           for KEY in "$OPERATOR" "$RECOVERY"; do
             [[ "$KEY" =~ ^G[A-Z2-7]{55}$ ]] || { echo "Not a public key"; exit 1; }
           done
+          [[ "$OPERATOR" != "$RECOVERY" ]] || { echo "Operator and recovery must differ"; exit 1; }
           DRAND_KEY=$(sed -n 's/^  DRAND_KEY: //p' .github/workflows/testnet-check.yml)
           stellar keys generate deployer --network testnet --fund
           TOKEN=$(stellar contract id asset --asset native --network testnet)

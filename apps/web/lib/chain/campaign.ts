@@ -5,6 +5,7 @@ import { toHex } from "@presswin/stellar/campaign";
 import { fetchSignature, roundAt, roundTime } from "@presswin/stellar/drand";
 import { refundableAfter } from "@presswin/stellar/refund";
 import { sha256 } from "@presswin/stellar/verify";
+import { OPERATOR_LIMIT } from "@/lib/disclosure";
 import { PRIZE_LABEL, PRIZE_STROOPS, type Chain } from "./config";
 import type { ListedGiveaway } from "@/lib/giveaways";
 
@@ -41,6 +42,7 @@ export async function lockPrize(c: Chain, g: ListedGiveaway): Promise<void> {
     entry: "One entry per X account.",
     selection: "One winner, drawn from drand quicknet and verified by the Stellar contract.",
     claim: "The winner signs with their own Stellar wallet within 7 days of the draw. PRESSWIN approves which wallet is the winner's.",
+    knownLimitation: OPERATOR_LIMIT,
     refund: "No early cancellation. The reward returns to PRESSWIN's recovery wallet if not frozen within 7 days of closing, not drawn within 30 days of freezing, or not claimed within 7 days of the draw.",
   });
   const rulesHash = await hash(rules);

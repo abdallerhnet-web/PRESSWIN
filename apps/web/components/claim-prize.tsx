@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { prepareClaimAction, submitClaimAction } from "@/app/giveaway/[id]/chain-actions";
 import { buttonVariants } from "@/components/ui/button";
+import { OPERATOR_LIMIT } from "@/lib/disclosure";
 
 const field = "mt-1 w-full rounded-lg border border-white/20 bg-transparent p-3 font-mono text-xs";
 
@@ -49,6 +50,7 @@ export function ClaimPrize({ giveawayId, prize }: { giveawayId: string; prize: s
   return (
     <div>
       <p className="font-semibold text-accent">You won. Claim within 7 days of the draw.</p>
+      <p className="mt-2 text-xs text-muted">{OPERATOR_LIMIT}</p>
       {!xdr ? (
         <>
           <label className="mt-3 block text-sm">

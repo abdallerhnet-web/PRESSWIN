@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Terms of Service" };
 
 const SECTIONS: readonly Section[] = [
   { heading: "What PRESSWIN is", body: [
-    "PRESSWIN is a giveaway platform in development. It runs on Stellar testnet: locked prizes are test XLM with no real value. PRESSWIN does not hold anything else an organizer describes.",
+    "PRESSWIN is a giveaway platform in development. It runs on Stellar testnet: locked prizes are test XLM with no real value. The only reward held is a fixed 10 test XLM funded by PRESSWIN; nothing an organizer advertises is held. PRESSWIN approves which wallet belongs to a winner, so it is not fully trustless.",
     "By logging in you agree to these terms. If you do not agree, do not use PRESSWIN.",
   ] },
   { heading: "Your account", body: [

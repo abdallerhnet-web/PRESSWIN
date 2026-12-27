@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { VerifyDraw } from "@/components/verify-draw";
 import { entryIds } from "@/lib/chain/campaign";
 import { chain } from "@/lib/chain/config";
+import { OPERATOR_LIMIT } from "@/lib/disclosure";
 import { getGiveaway } from "@/lib/giveaways";
 
 export const metadata: Metadata = { title: "Campaign proof" };
@@ -44,6 +45,10 @@ export default async function ProofPage({ params }: { params: Promise<{ id: stri
               <li key={label}>{tx ? <a className="underline" href={`${EXPLORER}/tx/${tx}`}>{label}</a> : <span className="text-muted">{`${label}: not recorded`}</span>}</li>
             ))}
           </ul>
+        </Card>
+        <Card className="text-sm">
+          <p className="font-semibold">Known security limitation</p>
+          <p className="mt-2 text-muted">{OPERATOR_LIMIT}</p>
         </Card>
         {frozen && (
           <Card>
