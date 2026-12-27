@@ -40,3 +40,9 @@ winner holds, or an equivalent control, then get an independent audit.
   in depth.
 
 Not built for the hackathon: it changes the entry step, the snapshot and the contract.
+
+## SL-2: the three-lock limit does not bind the operator
+
+The contract enforces three active locks per organizer id, but the operator chooses the id, and
+one person can register several X accounts. It limits accidental or app-level overuse of the
+demo wallet, not a stolen operator key. See [SMART_CONTRACT.md](SMART_CONTRACT.md).

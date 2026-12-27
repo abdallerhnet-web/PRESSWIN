@@ -17,7 +17,9 @@ public random number and pays the winner once.
 | Freeze | A hash of the entry list and a future drand round are recorded | Contract |
 | Draw | The drand signature is verified and decides the winner | Contract |
 | Claim | The winner signs with their own wallet; PRESSWIN approves that wallet | Contract |
-| Verify | Anyone recomputes the result from the public proof page | Browser |
+| Verify | Anyone recomputes the result from the public proof page, or [without the website](docs/VERIFY_A_DRAW.md) | Browser or Node |
+
+Each organizer can hold at most three locked rewards at once, enforced by the contract.
 
 Rewards that are not frozen, drawn or claimed in time can be returned to a fixed recovery address.
 

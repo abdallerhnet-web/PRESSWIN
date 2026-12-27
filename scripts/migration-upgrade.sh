@@ -31,4 +31,20 @@ NEW=$(new_giveaway "New unfunded" "3 days")
 if enter "$NEW" $U2 2>/dev/null; then echo "FAIL an unfunded new giveaway accepted an entry"; exit 1; fi
 echo "ok - a new giveaway accepts no entry before its lock"
 
+# Rollback: the old app must work again, with nothing lost. Run twice on purpose.
+run() { psql "$DB_URL" -v ON_ERROR_STOP=1 -qf "$1"; }
+run scripts/rollback/20261226180000_down.sql
+run scripts/rollback/20261226180000_down.sql
+enter "$NEW" $U2
+expect "select count(*) from public.giveaways" 3 "rollback keeps every giveaway"
+expect "select count(*) from public.entries" 4 "rollback keeps every entry and accepts new ones"
+
+# Releasing again after a rollback.
+run scripts/rollback/20261226180000_reapply.sql
+enter "$NEW" $U3
+expect "select count(*) from public.entries where giveaway_id = '$NEW'" 2 "a giveaway published during rollback keeps working"
+LATER=$(new_giveaway "Published after re-release" "3 days")
+if enter "$LATER" $U2 2>/dev/null; then echo "FAIL the funding rule did not come back"; exit 1; fi
+echo "ok - the funding rule is back after re-applying"
+
 supabase db reset

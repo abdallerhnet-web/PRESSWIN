@@ -5,12 +5,12 @@ fixed at deployment (native XLM).
 
 | Function | Signs | Allowed when | Effect |
 | --- | --- | --- | --- |
-| create_and_fund | operator | id unused, closes within 90 days | prize locked, rules hash committed, Funded |
+| create_and_fund | operator | id unused, closes within 90 days, organizer holds fewer than 3 prizes | prize locked, rules hash committed, Funded |
 | freeze | operator | Funded, closed, within 7 days of closing | entry snapshot and future drand round committed, Frozen |
 | finalize | anyone | Frozen | drand signature verified on-chain, winner derived, Finalized |
 | claim | recipient and operator | Finalized, within 7 days | prize paid once, Claimed |
 | refund | nobody needed | a deadline has passed | prize to the recovery address |
-| get, config | anyone | always | read |
+| get, active, config | anyone | always | read |
 
 The constructor fixes operator, recovery address, token and drand key. There is no setter, admin
 withdrawal or upgrade function.
@@ -18,6 +18,27 @@ withdrawal or upgrade function.
 ## Funding
 A campaign and its full prize are created in one transaction, so none exists
 unfunded. On testnet the PRESSWIN wallet is the funder, not the organizer.
+
+## Limit of three active locks
+`create_and_fund` takes an opaque organizer id (the app uses SHA-256 of the organizer's random
+database id). The contract counts campaigns whose prize it still holds and refuses a fourth
+with `TooManyActive` (#11).
+
+| Case | Holds a slot? |
+| --- | --- |
+| Funded, Frozen or drawn but unclaimed | Yes |
+| Deadline passed, not yet refunded | Yes, until someone calls `refund` |
+| Claimed or Refunded | No. Freed once; a second claim or refund fails |
+| Failed lock, claim or refund | No change: the whole transaction reverts |
+
+Security assumptions:
+- The operator supplies the organizer id. The limit binds users of the app, **not** whoever
+  holds the operator key, who can use a new id for each lock.
+- It is per organizer account. Someone with several X accounts gets three for each.
+- It does not cap the operator's total spending. Only the operator wallet's balance does.
+- An expired campaign keeps its slot until `refund` is called (in the app, "Return the reward").
+- The counter is persistent storage. If archived after long inactivity it must be restored
+  before use; it is not reset to zero.
 
 ## Refunds, cancellation, failures
 Refunds go only to the recovery address, and anyone can trigger them.

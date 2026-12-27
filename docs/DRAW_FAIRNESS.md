@@ -22,15 +22,19 @@ The proof page reads the campaign from Stellar and the round from drand, then ch
 the rules match their locked hash, the published list matches the frozen hash, the random number matches
 drand and the recomputed winner matches the contract.
 
+Each participant is shown their entry id on the giveaway page. The proof page offers an evidence
+file, and [a standalone verifier](VERIFY_A_DRAW.md) checks it without PRESSWIN's website or code.
+
 ## Not built yet
-- Participants are not shown their own entry id, so they cannot check that they are in the list.
-- There is no verifier that runs outside PRESSWIN's website.
 - One winner only, with no redraw.
+- Entry ids are shown, not signed: PRESSWIN could show a participant an id and later dispute it
+  unless the participant saved it (for example as a screenshot).
 
 ## What you still have to trust
 - PRESSWIN and the organizer not to block real entries or add fake ones before the freeze.
 - PRESSWIN to approve the winner's own wallet at claim time (see SECURITY_LIMITATIONS.md).
-- The code and the contract id that PRESSWIN's website serves to the proof page.
+- For the in-browser check, the code and contract id PRESSWIN's website serves. The standalone
+  verifier removes the code part; compare the contract's code with your own build.
 - The drand operators not to collude.
 - X accounts to stand for real people. They can be farmed.
 

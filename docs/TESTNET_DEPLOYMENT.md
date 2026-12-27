@@ -30,14 +30,7 @@ that are never funded on mainnet. The recovery secret is never put in Vercel, Gi
 
 ## Order
 
-1. Deploy the contract (see "Deploying" below; the run prints the ID).
-2. Add the three variables in Vercel.
-3. In Supabase SQL Editor, note the counts:
-   `select (select count(*) from giveaways) as giveaways, (select count(*) from entries) as entries;`
-4. Run `supabase/migrations/20261226180000_stellar_campaigns.sql` once.
-5. Run the count again. Both numbers must be unchanged (unless someone entered in between).
-6. Merge to `main`; Vercel deploys.
-7. Test on two phones: create, lock, enter, freeze, draw, claim, verify.
+Follow [PRODUCTION_RELEASE.md](PRODUCTION_RELEASE.md).
 
 ## What the migration changes
 
@@ -48,29 +41,7 @@ that are never funded on mainnet. The recovery secret is never put in Vercel, Gi
 
 ## Rollback
 
-Reverting the app does not touch the contract or its funds. Revert the merge in
-Vercel, keep the three variables, then run:
-
-```sql
-drop trigger entries_require_funded on public.entries;
-drop trigger giveaways_keep_funded on public.giveaways;
-```
-
-Keep the table and columns: they hold the campaign records. List what is locked:
-
-```sql
-select c.contract_id, g.stellar_campaign_id, g.title
-from campaign_chain c join giveaways g on g.id = c.giveaway_id
-where c.claim_tx is null and c.refund_tx is null;
-```
-
-| State when reverted | How the reward is recovered |
-| --- | --- |
-| Locked, not frozen | Refund 7 days after closing |
-| Frozen, not drawn | Anyone can finalize; otherwise refund 30 days after the drand round |
-| Drawn, not claimed | Winner can claim only if the app is restored within 7 days; otherwise refund |
-
-See "Refunding after a deadline" below.
+See [PRODUCTION_RELEASE.md](PRODUCTION_RELEASE.md#rollback). Reverting the app alone is not enough.
 
 ## Deploying
 
