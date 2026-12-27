@@ -10,6 +10,7 @@ eval "$(supabase status -o env)"
 export API_URL ANON_KEY SERVICE_ROLE_KEY DB_URL
 export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
 export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+export EVIDENCE_PATH="${EVIDENCE_PATH:-$(mktemp -d)/evidence.json}"
 export APP_URL=http://localhost:3124 NEXT_PUBLIC_APP_URL=http://localhost:3124
 pnpm build --force
 (cd apps/web && exec node_modules/.bin/next start -p 3124) &

@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -82,7 +83,7 @@ async function step(who: Awaited<ReturnType<typeof person>>, path: string, butto
   throw new Error(`Step never completed: ${button}`);
 }
 
-test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 15 * 60_000 }, async () => {
+test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_000 }, async () => {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     const run = randomUUID().slice(0, 8);
@@ -91,14 +92,17 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 15 * 60_
     const visitor = await person(browser);
 
     // Publish through the real form. The field has minute precision.
+    const publish = async (title: string, closing: string): Promise<string> => {
+      await organizer.open("/create");
+      await organizer.page.locator('input[name="title"]').fill(title);
+      await organizer.page.locator('input[name="prize"]').fill("Test prize");
+      await organizer.page.locator('input[name="closesAt"]').fill(closing);
+      await organizer.page.getByRole("button", { name: "Publish giveaway" }).click();
+      await organizer.page.waitForURL(/\/giveaway\/[0-9a-f-]{36}$/);
+      return new URL(organizer.page.url()).pathname;
+    };
     const closing = new Date(Date.now() + 200_000).toISOString().slice(0, 16);
-    await organizer.open("/create");
-    await organizer.page.locator('input[name="title"]').fill(`Testnet flow ${run}`);
-    await organizer.page.locator('input[name="prize"]').fill("Test prize");
-    await organizer.page.locator('input[name="closesAt"]').fill(closing);
-    await organizer.page.getByRole("button", { name: "Publish giveaway" }).click();
-    await organizer.page.waitForURL(/\/giveaway\/[0-9a-f-]{36}$/);
-    const path = new URL(organizer.page.url()).pathname;
+    const path = await publish(`Testnet flow ${run}`, closing);
     const id = path.split("/").pop()!;
 
     const giveaway = async () =>
@@ -119,12 +123,18 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 15 * 60_
     await step(organizer, path, /Lock 10 test XLM/, async () => Boolean((await giveaway()).stellar_campaign_id));
     assert.equal((await record())!.fund_tx, fundTx);
 
-    // Enter.
+    // Enter. Each player is shown their own entry ID.
+    const entryIdOf = new Map<string, string>();
     for (const player of players) {
       await player.open(path);
       await player.page.getByRole("button", { name: "Enter giveaway" }).click();
       await sees(player.page, "You are entered.");
+      const shown = (await player.page.getByTestId("entry-id").innerText()).trim();
+      const row = await admin.from("entries").select("id").eq("giveaway_id", id).eq("user_id", player.userId!).single();
+      assert.equal(shown, row.data!.id);
+      entryIdOf.set(player.userId!, shown);
     }
+    assert.equal(await visitor.page.getByTestId("entry-id").count(), 0);
     await organizer.open(`/dashboard/${id}`);
     await sees(organizer.page, `@one_${run}`);
     await sees(organizer.page, `@two_${run}`);
@@ -181,12 +191,39 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 15 * 60_
     assert.equal(results.length, 4);
     assert.ok(results.every((line) => line.startsWith("✓")), results.join(" | "));
 
+    // Save the published evidence for the independent verifier.
+    const [download] = await Promise.all([
+      visitor.page.waitForEvent("download"),
+      visitor.page.getByRole("link", { name: "Download evidence" }).click(),
+    ]);
+    await download.saveAs(env("EVIDENCE_PATH"));
+    const evidence = JSON.parse(readFileSync(env("EVIDENCE_PATH"), "utf8"));
+    assert.deepEqual(evidence.entries, [...entryIdOf.values()].sort());
+    writeFileSync(`${env("EVIDENCE_PATH")}.entry`, entryIdOf.get(loser.userId!)!);
+    console.log(`EVIDENCE ${JSON.stringify(evidence)}`);
+
     const final = (await record())!;
     console.log(`CONTRACT ${explorer}/contract/${final.contract_id}`);
     console.log(`CAMPAIGN ${(await giveaway()).stellar_campaign_id}`);
     for (const key of ["fund_tx", "freeze_tx", "draw_tx", "claim_tx"] as const) {
       assert.ok(final[key], `missing ${key}`);
       console.log(`TX ${key} ${explorer}/tx/${final[key]}`);
+    }
+    // The limit: the claim freed the first slot, so three more locks fit and a fourth does not.
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
+    for (let n = 1; n <= 4; n++) {
+      const extra = await publish(`Cap ${n} ${run}`, tomorrow);
+      const extraId = extra.split("/").pop()!;
+      const locked = async () =>
+        Boolean((await admin.from("giveaways").select("stellar_campaign_id").eq("id", extraId).single()).data!.stellar_campaign_id);
+      if (n <= 3) {
+        await step(organizer, extra, /Lock 10 test XLM/, locked);
+      } else {
+        await organizer.page.getByRole("button", { name: "Lock 10 test XLM" }).click();
+        await sees(organizer.page, "You already have 3 locked rewards.");
+        assert.equal(await locked(), false);
+        console.log("REFUSED a fourth active lock in the app");
+      }
     }
     console.log("PASS app flow");
   } finally {

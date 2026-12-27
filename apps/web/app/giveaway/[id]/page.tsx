@@ -33,14 +33,16 @@ const ERRORS: Record<string, string> = {
 async function viewer(giveaway: ListedGiveaway) {
   const supabase = await createSupabaseServerClient();
   const user = (await supabase?.auth.getUser())?.data.user;
-  if (!supabase || !user) return "anonymous" as const;
+  if (!supabase || !user) return { who: "anonymous" as const, entryId: null };
 
   const mine = await supabase.from("organizers").select("id").eq("user_id", user.id).maybeSingle<{ id: string }>();
-  if (mine.data?.id === giveaway.organizerId) return "owner" as const;
+  if (mine.data?.id === giveaway.organizerId) return { who: "owner" as const, entryId: null };
 
   const entry = await supabase.from("entries").select("id")
     .eq("giveaway_id", giveaway.id).eq("user_id", user.id).maybeSingle();
-  return entry.data ? ("entered" as const) : ("visitor" as const);
+  return entry.data
+    ? { who: "entered" as const, entryId: entry.data.id as string }
+    : { who: "visitor" as const, entryId: null };
 }
 
 async function hasWon(giveawayId: string) {
@@ -72,7 +74,7 @@ export default async function GiveawayPage({
     );
   }
 
-  const who = await viewer(giveaway);
+  const { who, entryId } = await viewer(giveaway);
   const funded = giveaway.campaignId !== null;
   const enterable = funded || giveaway.legacy;
   const open = enterable && isAcceptingEntries(giveaway);
@@ -154,6 +156,12 @@ export default async function GiveawayPage({
             </form>
           )}
         </div>
+        {entryId && (
+          <p className="mt-4 text-sm">
+            <span className="text-muted">Your entry ID. Save it to check you are in the draw:</span>
+            <span className="mt-1 block select-all break-all font-mono" data-testid="entry-id">{entryId}</span>
+          </p>
+        )}
         {!funded && giveaway.legacy && (
           <p className="mt-6 text-sm">Published before PRESSWIN locked rewards. Nothing is held for this giveaway.</p>
         )}

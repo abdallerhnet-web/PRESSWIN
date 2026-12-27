@@ -25,6 +25,8 @@ export default async function ProofPage({ params }: { params: Promise<{ id: stri
   // Entry ids are random identifiers and name nobody. Published once frozen.
   const frozen = ["frozen", "drawn", "completed"].includes(giveaway.status);
   const entries = frozen ? [...(await entryIds(c, giveaway.id))].sort() : [];
+  // Everything verify-draw.mjs needs, so anyone can check the draw without this site.
+  const evidence = JSON.stringify({ format: "presswin:evidence:v1", giveawayId: giveaway.id, contractId: data.contract_id, campaignId: giveaway.campaignId, rules: data.rules_text, entries }, null, 2);
   const steps = [
     ["Prize locked", data.fund_tx],
     ["Entries frozen", data.freeze_tx],
@@ -53,6 +55,12 @@ export default async function ProofPage({ params }: { params: Promise<{ id: stri
         {frozen && (
           <Card>
             <VerifyDraw giveawayId={giveaway.id} contractId={data.contract_id} campaignId={giveaway.campaignId} rules={data.rules_text} entries={entries} />
+            <p className="mt-4 text-sm">
+              <a className="underline" download={`presswin-evidence-${giveaway.id}.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(evidence)}`}>
+                Download evidence
+              </a>
+              <span className="mt-1 block text-muted">Save it to check the draw yourself, without this website.</span>
+            </p>
           </Card>
         )}
         <Card className="text-xs">

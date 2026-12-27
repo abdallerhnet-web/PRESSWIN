@@ -51,7 +51,7 @@ jobs:
   # The built app in a real browser: publish, lock, enter, freeze, draw, claim, verify.
   app:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -82,4 +82,29 @@ jobs:
           echo "::add-mask::$STELLAR_OPERATOR_SECRET_KEY"
           echo "::add-mask::$WINNER_SECRET"
           export PLAYWRIGHT_DIR="$RUNNER_TEMP/pw"
+          export EVIDENCE_PATH="$RUNNER_TEMP/evidence.json"
           bash scripts/app-testnet.sh
+      # The verifier alone, in an empty directory: no PRESSWIN code, website or database.
+      - name: Verify the draw independently
+        run: |
+          set -euo pipefail
+          supabase stop
+          mkdir "$RUNNER_TEMP/verifier"
+          cp packages/stellar/verify-draw.mjs "$RUNNER_TEMP/evidence.json" "$RUNNER_TEMP/verifier/"
+          BUILT="$PWD/$WASM"
+          ENTRY=$(cat "$RUNNER_TEMP/evidence.json.entry")
+          cd "$RUNNER_TEMP/verifier"
+          npm install --no-audit --no-fund @stellar/stellar-sdk@16 @noble/curves@1.9.7
+          node verify-draw.mjs evidence.json --wasm "$BUILT" --entry "$ENTRY"
+          # Tampered evidence must be refused.
+          refused() {
+            jq "$2" evidence.json > tampered.json
+            if node verify-draw.mjs tampered.json > tampered.log 2>&1; then echo "Accepted: $1"; exit 1; fi
+            grep -q "VERIFICATION FAILED" tampered.log
+            echo "REFUSED $1"
+            grep "^FAIL" tampered.log
+          }
+          refused "a swapped entry" '.entries[0] = "00000000-0000-4000-8000-000000000000"'
+          refused "a removed entry" 'del(.entries[0])'
+          refused "an added entry" '.entries += ["00000000-0000-4000-8000-000000000000"]'
+          refused "changed rules" '.rules += " "'
