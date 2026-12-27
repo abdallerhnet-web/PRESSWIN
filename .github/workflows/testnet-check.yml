@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [task-005-draw]
-    paths: [".github/workflows/testnet-check.yml", "contracts/**", "packages/stellar/**", "scripts/refund-testnet.sh", "scripts/deploy-testnet.sh", ".github/workflows/deploy-testnet.yml"]
+    paths: [".github/workflows/testnet-check.yml", "contracts/**", "packages/stellar/**", "scripts/refund-testnet.sh", "scripts/deploy-testnet.sh", ".github/workflows/deploy-testnet.yml", "apps/web/**", "packages/**", "supabase/**", "scripts/app-testnet.sh"]
 permissions:
   contents: read
 env:
@@ -48,3 +48,38 @@ jobs:
           grep -q "Error(Contract, #5)" "$RUNNER_TEMP/refund.log" || { cat "$RUNNER_TEMP/refund.log"; exit 1; }
           grep -q "Campaign state: Claimed" "$RUNNER_TEMP/refund.log"
           echo "REFUSED refund script on a claimed campaign"
+  # The built app in a real browser: publish, lock, enter, freeze, draw, claim, verify.
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: rustup update stable && rustup default stable && rustup target add wasm32v1-none
+      - uses: stellar/stellar-cli@v30.0.1
+      - run: stellar contract build --locked --manifest-path contracts/presswin-core/Cargo.toml
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      - run: supabase start
+      # Kept out of the workspace: the app does not depend on it. Uses the runner's Chrome.
+      - run: npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright-core@1.55.0
+      - name: Run the app against a throwaway testnet contract
+        run: |
+          set -euo pipefail
+          stellar keys generate op --network testnet --fund
+          stellar keys generate winner --network testnet --fund
+          stellar keys generate recovery --network testnet --fund
+          bash scripts/deploy-testnet.sh "$(stellar keys address op)" "$(stellar keys address recovery)" | tee "$RUNNER_TEMP/deploy.log"
+          export PRESSWIN_CONTRACT_ID=$(sed -n 's/^PRESSWIN_CONTRACT_ID=//p' "$RUNNER_TEMP/deploy.log")
+          export STELLAR_OPERATOR_SECRET_KEY=$(stellar keys secret op)
+          export WINNER_SECRET=$(stellar keys secret winner)
+          echo "::add-mask::$STELLAR_OPERATOR_SECRET_KEY"
+          echo "::add-mask::$WINNER_SECRET"
+          export PLAYWRIGHT_DIR="$RUNNER_TEMP/pw"
+          bash scripts/app-testnet.sh

@@ -1,0 +1,195 @@
+/**
+ * The built app, driven in a real browser against a local Supabase and a contract
+ * on Stellar testnet. Real transactions and real drand rounds. Run by
+ * scripts/app-testnet.sh. Not covered: the X login screen and the Albedo window;
+ * test users are given X identities and the claim is signed with a test key
+ * through the "Use another wallet" path.
+ */
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { test } from "node:test";
+import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { linkXIdentity } from "../../../../packages/database/test/support";
+
+function env(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing ${name}`);
+  return value;
+}
+
+const app = env("APP_URL");
+// Installed outside the workspace by CI, so the app gains no dependency.
+const { chromium } = createRequire(join(env("PLAYWRIGHT_DIR"), "package.json"))("playwright-core");
+const admin = createClient(env("API_URL"), env("SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+const winnerWallet = Keypair.fromSecret(env("WINNER_SECRET"));
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const explorer = "https://stellar.expert/explorer/testnet";
+
+async function balance(address: string): Promise<number> {
+  const response = await fetch(`https://horizon-testnet.stellar.org/accounts/${address}`);
+  const account = (await response.json()) as { balances: { asset_type: string; balance: string }[] };
+  return Number(account.balances.find((b) => b.asset_type === "native")!.balance);
+}
+
+/** A separate browser profile, signed in as a new X-linked user when a handle is given. */
+async function person(browser: any, handle?: string) {
+  const context = await browser.newContext({ timezoneId: "UTC" });
+  let userId: string | null = null;
+  if (handle) {
+    const jar = new Map<string, string>();
+    const supabase = createServerClient(env("NEXT_PUBLIC_SUPABASE_URL"), env("NEXT_PUBLIC_SUPABASE_ANON_KEY"), {
+      cookies: {
+        getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+        setAll: (list: { name: string; value: string }[]) => {
+          for (const { name, value } of list) jar.set(name, value);
+        },
+      },
+    });
+    const { data, error } = await supabase.auth.signUp({ email: `${handle}@example.com`, password: "correct-horse-battery" });
+    assert.ifError(error);
+    userId = data.user!.id;
+    linkXIdentity(userId, `${handle}_id`, handle, `Name ${handle}`);
+    await context.addCookies([...jar].map(([name, value]) => ({ name, value, url: app })));
+  }
+  const page = await context.newPage();
+  page.setDefaultTimeout(90_000);
+  const open = (path: string) => page.goto(new URL(path, app).href, { waitUntil: "networkidle" });
+  return { page, open, userId };
+}
+
+const sees = (page: any, text: string | RegExp) => page.getByText(text).first().waitFor();
+
+/** Presses an organizer button until the database shows the step happened. */
+async function step(who: Awaited<ReturnType<typeof person>>, path: string, button: RegExp, done: () => Promise<boolean>) {
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    await who.open(path);
+    await who.page.getByRole("button", { name: button }).click();
+    for (let i = 0; i < 45; i++) {
+      await sleep(2000);
+      if (await done()) return;
+      const alerts: string[] = await who.page.locator('form [role="alert"]').allInnerTexts();
+      if (alerts.length) {
+        console.log(`RETRY attempt ${attempt}: ${alerts.join(" ")}`);
+        break;
+      }
+    }
+    await sleep(15_000);
+  }
+  throw new Error(`Step never completed: ${button}`);
+}
+
+test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 15 * 60_000 }, async () => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    const run = randomUUID().slice(0, 8);
+    const organizer = await person(browser, `org_${run}`);
+    const players = [await person(browser, `one_${run}`), await person(browser, `two_${run}`)];
+    const visitor = await person(browser);
+
+    // Publish through the real form. The field has minute precision.
+    const closing = new Date(Date.now() + 200_000).toISOString().slice(0, 16);
+    await organizer.open("/create");
+    await organizer.page.locator('input[name="title"]').fill(`Testnet flow ${run}`);
+    await organizer.page.locator('input[name="prize"]').fill("Test prize");
+    await organizer.page.locator('input[name="closesAt"]').fill(closing);
+    await organizer.page.getByRole("button", { name: "Publish giveaway" }).click();
+    await organizer.page.waitForURL(/\/giveaway\/[0-9a-f-]{36}$/);
+    const path = new URL(organizer.page.url()).pathname;
+    const id = path.split("/").pop()!;
+
+    const giveaway = async () =>
+      (await admin.from("giveaways").select("status, stellar_campaign_id").eq("id", id).single()).data!;
+    const record = async () => (await admin.from("campaign_chain").select("*").eq("giveaway_id", id).maybeSingle()).data;
+
+    await visitor.open(path);
+    await sees(visitor.page, "Entries open once the prize is locked.");
+    assert.equal(await visitor.page.getByRole("button", { name: "Lock 10 test XLM" }).count(), 0);
+
+    // Lock.
+    await step(organizer, path, /Lock 10 test XLM/, async () => Boolean((await giveaway()).stellar_campaign_id));
+    const fundTx = (await record())!.fund_tx;
+    assert.ok(fundTx);
+
+    // A lock that reached Stellar but was only half recorded is finished, not paid twice.
+    assert.ifError((await admin.from("giveaways").update({ stellar_campaign_id: null }).eq("id", id)).error);
+    await step(organizer, path, /Lock 10 test XLM/, async () => Boolean((await giveaway()).stellar_campaign_id));
+    assert.equal((await record())!.fund_tx, fundTx);
+
+    // Enter.
+    for (const player of players) {
+      await player.open(path);
+      await player.page.getByRole("button", { name: "Enter giveaway" }).click();
+      await sees(player.page, "You are entered.");
+    }
+    await organizer.open(`/dashboard/${id}`);
+    await sees(organizer.page, `@one_${run}`);
+    await sees(organizer.page, `@two_${run}`);
+
+    // Freeze after closing, allowing for ledger time.
+    await sleep(Math.max(0, Date.parse(`${closing}:00Z`) + 15_000 - Date.now()));
+    await step(organizer, path, /Freeze entries|Draw the winner/, async () => Boolean((await record())!.freeze_tx));
+
+    // Draw once the committed drand round is public.
+    await sleep(135_000);
+    await step(organizer, path, /Draw the winner/, async () => (await giveaway()).status === "drawn");
+
+    const draw = (await admin.from("draws").select("winner_entry_id").eq("giveaway_id", id).single()).data!;
+    const entry = (await admin.from("entries").select("user_id").eq("id", draw.winner_entry_id).single()).data!;
+    const winner = players.find((p) => p.userId === entry.user_id)!;
+    const loser = players.find((p) => p !== winner)!;
+    await loser.open(path);
+    await sees(loser.page, "The draw is over. You did not win.");
+    assert.equal(await loser.page.locator('input[placeholder="G…"]').count(), 0);
+
+    // Claim: an unsigned transaction is refused, the signed one pays.
+    const before = await balance(winnerWallet.publicKey());
+    await winner.open(path);
+    await winner.page.locator('input[placeholder="G…"]').fill(winnerWallet.publicKey());
+    await winner.page.getByRole("button", { name: "Continue" }).click();
+    await winner.page.getByText("Use another wallet").click();
+    const unsigned = await winner.page.locator("textarea[readonly]").inputValue();
+    const paste = winner.page.locator("textarea:not([readonly])");
+    await paste.fill(unsigned);
+    await winner.page.getByRole("button", { name: "Send signed claim" }).click();
+    await sees(winner.page, "Stellar did not complete that.");
+    const claim = TransactionBuilder.fromXDR(unsigned, "Test SDF Network ; September 2015");
+    claim.sign(winnerWallet);
+    await paste.fill(claim.toXDR());
+    await winner.page.getByRole("button", { name: "Send signed claim" }).click();
+    await sees(winner.page, /sent to your wallet|You won and claimed the prize/);
+    await winner.open(path);
+    await sees(winner.page, "You won and claimed the prize.");
+    assert.equal((await giveaway()).status, "completed");
+    // Ten XLM arrived; the winner paid the network fee.
+    const gained = (await balance(winnerWallet.publicKey())) - before;
+    assert.ok(gained > 9 && gained <= 10, `winner gained ${gained}`);
+
+    // Anyone, signed out, can check the result.
+    await visitor.open(`${path}/proof`);
+    for (const label of ["Prize locked", "Entries frozen", "Winner drawn", "Prize paid"]) {
+      await visitor.page.getByRole("link", { name: label }).waitFor();
+    }
+    await visitor.page.getByRole("button", { name: "Verify this draw" }).click();
+    const checks = visitor.page.locator('ul[role="status"] li');
+    await checks.nth(3).waitFor();
+    const results: string[] = await checks.allInnerTexts();
+    for (const line of results) console.log(`CHECK ${line}`);
+    assert.equal(results.length, 4);
+    assert.ok(results.every((line) => line.startsWith("✓")), results.join(" | "));
+
+    const final = (await record())!;
+    console.log(`CONTRACT ${explorer}/contract/${final.contract_id}`);
+    console.log(`CAMPAIGN ${(await giveaway()).stellar_campaign_id}`);
+    for (const key of ["fund_tx", "freeze_tx", "draw_tx", "claim_tx"] as const) {
+      assert.ok(final[key], `missing ${key}`);
+      console.log(`TX ${key} ${explorer}/tx/${final[key]}`);
+    }
+    console.log("PASS app flow");
+  } finally {
+    await browser.close();
+  }
+});
