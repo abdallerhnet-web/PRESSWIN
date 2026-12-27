@@ -48,8 +48,9 @@ cover the real X login screen, the Albedo wallet window or phones.
 
 ## Run the checks
 
-No computer is needed: fork the repository and run the `CI` and `testnet check` workflows in the
-Actions tab. Neither needs any secret.
+No computer is needed to read the results: every push runs `CI`, and code changes pushed to
+`task-005-draw` also run `testnet check`. Neither uses any repository secret. See the
+[Actions tab](https://github.com/abdallerhnet-web/PRESSWIN/actions).
 
 On a computer you need Node.js 22+, pnpm 10, Docker, the Supabase CLI, `psql`, Rust 1.91+ with the
 `wasm32v1-none` target and Stellar CLI (CI uses 30.0.1).
