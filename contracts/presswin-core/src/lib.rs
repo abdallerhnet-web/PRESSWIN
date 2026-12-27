@@ -12,6 +12,8 @@ pub use types::{Campaign, CampaignStatus, Error};
 const DAY: u64 = 86_400;
 /// Testnet demonstration only: every campaign holds exactly 10 XLM (7 decimals).
 const DEMO_PRIZE: i128 = 100_000_000;
+/// Most prizes the contract holds at once for one organizer.
+const MAX_ACTIVE: u32 = 3;
 /// Longest time entries may stay open.
 const MAX_OPEN: u64 = 90 * DAY;
 const DRAW_WINDOW: u64 = 7 * DAY;
@@ -30,6 +32,8 @@ const TTL_EXTEND: u32 = 2_000_000;
 enum Key {
     Config,
     Campaign(BytesN<32>),
+    /// Number of an organizer's campaigns whose prize is still in the contract.
+    Active(BytesN<32>),
 }
 
 #[contracttype]
@@ -72,12 +76,18 @@ impl PresswinCore {
 
     /// Creates a campaign and moves its whole prize into the contract in one
     /// step, so a campaign can never exist without its funds.
+    ///
+    /// `organizer` is an opaque id chosen by the operator. At most three of its
+    /// campaigns can hold a prize at once: a slot is freed only when the prize
+    /// leaves the contract (claim or refund). This limits app users, not the
+    /// operator, who could supply a new id.
     pub fn create_and_fund(
         env: Env,
         id: BytesN<32>,
         amount: i128,
         closes_at: u64,
         rules_hash: BytesN<32>,
+        organizer: BytesN<32>,
     ) -> Result<(), Error> {
         let config = config(&env);
         config.operator.require_auth();
@@ -91,7 +101,13 @@ impl PresswinCore {
         if closes_at <= now || closes_at > now + MAX_OPEN {
             return Err(Error::BadDeadline);
         }
+        let held = active(&env, &organizer);
+        if held >= MAX_ACTIVE {
+            return Err(Error::TooManyActive);
+        }
+        set_active(&env, &organizer, held + 1);
         let campaign = Campaign {
+            organizer,
             amount,
             rules_hash,
             closes_at,
@@ -191,6 +207,7 @@ impl PresswinCore {
         campaign.status = CampaignStatus::Claimed;
         campaign.claimed_by = Some(recipient.clone());
         save(&env, &id, &campaign);
+        release(&env, &campaign.organizer);
         token::Client::new(&env, &config.token).transfer(
             &env.current_contract_address(),
             &recipient,
@@ -221,6 +238,7 @@ impl PresswinCore {
         }
         campaign.status = CampaignStatus::Refunded;
         save(&env, &id, &campaign);
+        release(&env, &campaign.organizer);
         token::Client::new(&env, &config.token).transfer(
             &env.current_contract_address(),
             &config.recovery,
@@ -233,9 +251,34 @@ impl PresswinCore {
         load(&env, &id)
     }
 
+    /// How many of this organizer's campaigns currently hold a prize.
+    pub fn active(env: Env, organizer: BytesN<32>) -> u32 {
+        active(&env, &organizer)
+    }
+
     pub fn config(env: Env) -> Config {
         config(&env)
     }
+}
+
+fn active(env: &Env, organizer: &BytesN<32>) -> u32 {
+    env.storage()
+        .persistent()
+        .get(&Key::Active(organizer.clone()))
+        .unwrap_or(0)
+}
+
+fn set_active(env: &Env, organizer: &BytesN<32>, count: u32) {
+    let key = Key::Active(organizer.clone());
+    env.storage().persistent().set(&key, &count);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND);
+}
+
+/// Called once per campaign: both callers first move it to a final state.
+fn release(env: &Env, organizer: &BytesN<32>) {
+    set_active(env, organizer, active(env, organizer).saturating_sub(1));
 }
 
 fn config(env: &Env) -> Config {

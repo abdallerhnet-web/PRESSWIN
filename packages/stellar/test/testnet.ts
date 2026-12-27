@@ -1,4 +1,5 @@
 /** Full campaign flow on testnet through the app's own library. Run in CI. */
+import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { Address, BASE_FEE, Contract, Keypair, nativeToScVal, rpc, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { campaignClient, fromHex, toHex } from "../src/campaign";
@@ -18,7 +19,14 @@ const tx = (label: string, h: string) => console.log(`TX ${label} https://stella
 const id = toHex(randomBytes(32));
 console.log(`CAMPAIGN ${id}`);
 const closesAt = now() + 45;
-tx("lock", await client.createAndFund(id, 100_000_000n, closesAt, hash("test rules")));
+const organizer = hash("test organizer");
+const lock = (campaignId: string, ends: number) => client.createAndFund(campaignId, 100_000_000n, ends, hash("test rules"), organizer);
+tx("lock", await lock(id, closesAt));
+// The cap: two more locks are accepted, a fourth is not.
+for (let i = 0; i < 2; i++) await lock(toHex(randomBytes(32)), now() + 3600);
+assert.equal(await client.activeLocks(organizer), 3);
+await assert.rejects(lock(toHex(randomBytes(32)), now() + 3600), /Error\(Contract, #11\)/);
+console.log("REFUSED a fourth active lock");
 await client.refund(id).then(
   () => { throw new Error("Early refund was accepted"); },
   () => console.log("REFUSED refund before the deadline"),
@@ -76,4 +84,10 @@ const recomputed = await winnerIndex({
 if (recomputed !== final.winnerIndex) throw new Error("Browser recomputation disagrees with the contract");
 const published = (await (await fetch(`https://api.drand.sh/${DRAND.chain}/public/${final.round}`)).json()) as { signature: string };
 if (!sameSignature(fromHex(published.signature), fromHex(final.signature!))) throw new Error("Signature mismatch");
+// The claim freed one slot, and only one.
+assert.equal(await client.activeLocks(organizer), 2);
+tx("lock after claim", await lock(toHex(randomBytes(32)), now() + 3600));
+await assert.rejects(lock(toHex(randomBytes(32)), now() + 3600), /Error\(Contract, #11\)/);
+console.log("REFUSED a fourth lock again after the claimed slot was reused");
+
 console.log(`PASS winner index ${final.winnerIndex}, recomputed ${recomputed}`);

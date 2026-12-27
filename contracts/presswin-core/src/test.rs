@@ -10,6 +10,8 @@ const GENESIS: u64 = 1_692_803_367;
 const PERIOD: u64 = 3;
 /// Published at 1692806364.
 const ROUND: u64 = 1000;
+/// Published at 1692806364 + 3, so it can be committed at the same time.
+const ROUND_LATER: u64 = 1001;
 const CLOSES: u64 = 1_692_806_000;
 const NOW: u64 = 1_692_805_000;
 const DAY: u64 = 86_400;
@@ -34,12 +36,30 @@ impl Setup<'_> {
     fn hash(&self) -> BytesN<32> {
         BytesN::from_array(&self.env, &[2; 32])
     }
+    fn organizer(&self) -> BytesN<32> {
+        BytesN::from_array(&self.env, &[9; 32])
+    }
+    fn campaign(&self, n: u8) -> BytesN<32> {
+        BytesN::from_array(&self.env, &[n; 32])
+    }
+    /// Gives the operator enough for `n` more prizes.
+    fn top_up(&self, n: i128) {
+        StellarAssetClient::new(&self.env, &self.token.address).mint(&self.operator, &(n * PRIZE));
+    }
+    fn lock(&self, n: u8, organizer: &BytesN<32>) -> bool {
+        self.client
+            .try_create_and_fund(&self.campaign(n), &PRIZE, &CLOSES, &self.hash(), organizer)
+            .is_ok()
+    }
+    fn held(&self) -> u32 {
+        self.client.active(&self.organizer())
+    }
     fn signature(&self) -> BytesN<96> {
         BytesN::from_array(&self.env, &SIG_1000)
     }
     fn fund(&self) {
         self.client
-            .create_and_fund(&self.id(), &PRIZE, &CLOSES, &self.hash());
+            .create_and_fund(&self.id(), &PRIZE, &CLOSES, &self.hash(), &self.organizer());
     }
     fn at(&self, time: u64) {
         self.env.ledger().set_timestamp(time);
@@ -129,7 +149,7 @@ fn guards_funding_and_freezing() {
     for amount in [-1, 0, 1, PRIZE - 1, PRIZE + 1, 2 * PRIZE] {
         assert_eq!(
             s.client
-                .try_create_and_fund(&s.id(), &amount, &CLOSES, &s.hash()),
+                .try_create_and_fund(&s.id(), &amount, &CLOSES, &s.hash(), &s.organizer()),
             Err(Ok(Error::BadAmount))
         );
     }
@@ -138,7 +158,7 @@ fn guards_funding_and_freezing() {
     s.fund();
     assert_eq!(
         s.client
-            .try_create_and_fund(&s.id(), &PRIZE, &CLOSES, &s.hash()),
+            .try_create_and_fund(&s.id(), &PRIZE, &CLOSES, &s.hash(), &s.organizer()),
         Err(Ok(Error::AlreadyExists))
     );
     assert_eq!(
@@ -273,4 +293,81 @@ fn known_limit_operator_can_approve_its_own_wallet() {
     s.client.finalize(&s.id(), &s.signature());
     s.client.claim(&s.id(), &s.operator);
     assert_eq!(s.token.balance(&s.operator), PRIZE);
+}
+
+#[test]
+fn an_organizer_holds_at_most_three_prizes() {
+    let s = setup();
+    s.top_up(5);
+    for n in [1, 2, 3] {
+        assert!(s.lock(n, &s.organizer()));
+    }
+    assert_eq!(
+        s.client
+            .try_create_and_fund(&s.campaign(4), &PRIZE, &CLOSES, &s.hash(), &s.organizer()),
+        Err(Ok(Error::TooManyActive))
+    );
+    assert_eq!(s.client.try_get(&s.campaign(4)), Err(Ok(Error::NotFound)));
+    assert_eq!(s.held(), 3);
+    assert_eq!(s.token.balance(&s.client.address), 3 * PRIZE);
+    // Another organizer has their own three.
+    assert!(s.lock(4, &BytesN::from_array(&s.env, &[8; 32])));
+}
+
+#[test]
+fn a_claim_frees_one_slot_once() {
+    let s = setup();
+    s.top_up(5);
+    for n in [1, 2, 3] {
+        assert!(s.lock(n, &s.organizer()));
+    }
+    s.freeze();
+    s.client.finalize(&s.id(), &s.signature());
+    // Drawn but unclaimed still holds the money.
+    assert_eq!(s.held(), 3);
+    let winner = Address::generate(&s.env);
+    s.client.claim(&s.id(), &winner);
+    assert_eq!(s.held(), 2);
+    assert_eq!(s.client.try_claim(&s.id(), &winner), Err(Ok(Error::BadState)));
+    assert_eq!(s.client.try_refund(&s.id()), Err(Ok(Error::BadState)));
+    assert_eq!(s.held(), 2);
+}
+
+#[test]
+fn an_expired_campaign_counts_until_it_is_refunded() {
+    let s = setup();
+    s.top_up(5);
+    for n in [1, 2, 3] {
+        assert!(s.lock(n, &s.organizer()));
+    }
+    // Campaign 1 is frozen then drawn, 2 is frozen and never drawn, 3 is never frozen.
+    s.freeze();
+    s.client.finalize(&s.id(), &s.signature());
+    s.client.freeze(&s.campaign(2), &s.hash(), &5, &ROUND_LATER);
+    // Every deadline has passed, but nothing has been returned.
+    s.at(CLOSES + 60 * DAY);
+    assert_eq!(s.held(), 3);
+    assert!(s
+        .client
+        .try_create_and_fund(&s.campaign(4), &PRIZE, &(CLOSES + 61 * DAY), &s.hash(), &s.organizer())
+        .is_err());
+    for (n, left) in [(1, 2), (2, 1), (3, 0)] {
+        s.client.refund(&s.campaign(n));
+        assert_eq!(s.held(), left);
+        assert_eq!(s.client.try_refund(&s.campaign(n)), Err(Ok(Error::BadState)));
+        assert_eq!(s.held(), left);
+    }
+    s.client
+        .create_and_fund(&s.campaign(4), &PRIZE, &(CLOSES + 61 * DAY), &s.hash(), &s.organizer());
+    assert_eq!(s.held(), 1);
+}
+
+#[test]
+fn a_failed_lock_uses_no_slot() {
+    let s = setup();
+    s.fund();
+    assert!(!s.lock(1, &s.organizer()), "duplicate id");
+    // The operator has no money left, so the transfer fails.
+    assert!(!s.lock(2, &s.organizer()));
+    assert_eq!(s.held(), 1);
 }

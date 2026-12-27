@@ -14,6 +14,11 @@ export class UserError extends Error {}
 const seconds = () => Math.floor(Date.now() / 1000);
 const hash = async (text: string) => toHex(await sha256(new TextEncoder().encode(text)));
 
+/** Matches the contract's MAX_ACTIVE, which is what enforces it. */
+const MAX_ACTIVE = 3;
+/** The organizer's random database id, hashed. No name or X data goes on chain. */
+export const organizerKeyFor = (organizerId: string) => hash(`presswin:organizer:${organizerId}`);
+
 export const campaignIdFor = (giveawayId: string) => hash(`presswin:campaign:${giveawayId}`);
 
 function fail(error: { message: string } | null) {
@@ -49,7 +54,11 @@ export async function lockPrize(c: Chain, g: ListedGiveaway): Promise<void> {
   const campaignId = await campaignIdFor(g.id);
   // A retry after a half-finished attempt finds the campaign already on chain.
   const existing = await c.stellar.get(campaignId).catch(() => null);
-  const fundTx = existing ? null : await c.stellar.createAndFund(campaignId, PRIZE_STROOPS, closesAt, rulesHash);
+  const organizer = await organizerKeyFor(g.organizerId);
+  if (!existing && (await c.stellar.activeLocks(organizer)) >= MAX_ACTIVE) {
+    throw new UserError(`You already have ${MAX_ACTIVE} locked rewards. A slot frees when one is claimed or returned.`);
+  }
+  const fundTx = existing ? null : await c.stellar.createAndFund(campaignId, PRIZE_STROOPS, closesAt, rulesHash, organizer);
 
   // Read the lock back from the contract before opening entries.
   const locked = await c.stellar.get(campaignId);

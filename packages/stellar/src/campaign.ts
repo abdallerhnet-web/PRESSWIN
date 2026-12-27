@@ -87,13 +87,21 @@ export function campaignClient(config: CampaignClientConfig) {
   }
 
   return {
-    createAndFund: (campaignId: string, stroops: bigint, closesAt: number, rulesHash: string) =>
-      invoke("create_and_fund", id(campaignId), nativeToScVal(stroops, { type: "i128" }), u64(closesAt), bytes(fromHex(rulesHash))),
+    createAndFund: (campaignId: string, stroops: bigint, closesAt: number, rulesHash: string, organizer: string) =>
+      invoke("create_and_fund", id(campaignId), nativeToScVal(stroops, { type: "i128" }), u64(closesAt), bytes(fromHex(rulesHash)), bytes(fromHex(organizer))),
     freeze: (campaignId: string, snapshotHash: string, entryCount: number, round: number) =>
       invoke("freeze", id(campaignId), bytes(fromHex(snapshotHash)), u32(entryCount), u64(round)),
     finalize: (campaignId: string, signature: Uint8Array) => invoke("finalize", id(campaignId), bytes(signature)),
 
     refund: (campaignId: string) => invoke("refund", id(campaignId)),
+
+    /** How many of an organizer's campaigns currently hold a prize. */
+    async activeLocks(organizer: string): Promise<number> {
+      const tx = await build(operator.publicKey(), contract.call("active", bytes(fromHex(organizer))), 30);
+      const result = await server.simulateTransaction(tx);
+      if (!rpc.Api.isSimulationSuccess(result) || !result.result) throw new Error("Could not read the lock count");
+      return Number(scValToNative(result.result.retval));
+    },
 
     async get(campaignId: string): Promise<OnChainCampaign> {
       const tx = await build(operator.publicKey(), contract.call("get", id(campaignId)), 30);

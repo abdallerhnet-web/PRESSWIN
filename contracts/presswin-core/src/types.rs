@@ -16,6 +16,8 @@ pub enum CampaignStatus {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Campaign {
+    /// Opaque organizer id, for the limit on prizes held at once.
+    pub organizer: BytesN<32>,
     pub amount: i128,
     /// SHA-256 of the published campaign rules, committed before entries open.
     pub rules_hash: BytesN<32>,
@@ -48,4 +50,6 @@ pub enum Error {
     NoEntries = 8,
     BadRound = 9,
     BadSignature = 10,
+    /// The organizer already has three prizes held by the contract.
+    TooManyActive = 11,
 }
