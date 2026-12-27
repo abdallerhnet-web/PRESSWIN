@@ -1,77 +1,152 @@
 # PRESSWIN
 
-**Press. Enter. Win.** Giveaways on Stellar where the draw can be checked.
+**Press. Enter. Win.** Giveaways where the draw can be checked, on Stellar.
 
-People enter with their X account and need no wallet. A Soroban contract holds the reward, verifies a
-public random number and pays the winner once.
+Online giveaways usually ask people to trust the host: that a prize exists, that the winner was picked
+fairly and that they were really in the draw. PRESSWIN records the rules, the entry list's fingerprint
+and the random number on Stellar, so those claims can be checked.
 
 **Stellar testnet only. Not audited. Nothing here has real value.**
 
-## How a campaign works
+## Who it is for
 
-| Step | What happens | Where it is enforced |
+| User | What they get |
+| --- | --- |
+| **Campaign creators** (creators, communities, brands) | Publish a giveaway, lock a reward, freeze entries and draw, with a public proof page |
+| **Participants** | Enter with an X account and no wallet, get an entry ID, and check the result themselves. Only the winner needs a Stellar wallet |
+
+Today the locked reward is PRESSWIN's own 10 test XLM. Creators cannot fund prizes yet
+([what is incomplete](#incomplete-and-trusted-parts)).
+
+## Try it in one minute: check a real draw
+
+No accounts or keys. Node.js 22+ and pnpm 10:
+
+```bash
+pnpm install
+node packages/stellar/verify-draw.mjs docs/evidence/2026-12-27-app-draw.json
+```
+
+It reads the campaign from Stellar testnet and the random number from drand, redoes the draw and ends
+with `VERIFIED`. Change one entry ID in the file and it fails.
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[Participant or creator] -->|X login| W[Next.js app]
+  W --> D[(Supabase: giveaways and entries)]
+  W -->|operator key, server only| C[Soroban contract on Stellar testnet]
+  R[drand public randomness] --> C
+  C -->|10 test XLM| Win[Winner's wallet]
+  V[Anyone: verify-draw.mjs] --> C
+  V --> R
+```
+
+| Step | What happens | Enforced by |
 | --- | --- | --- |
-| Create | An organizer publishes a giveaway | Database |
-| Fund | 10 test XLM is locked, with a hash of the rules | Contract |
+| Create | The creator publishes a giveaway | Database |
+| Fund | 10 test XLM is locked with a hash of the rules | Contract |
 | Enter | One entry per X account, only after funding | Database |
 | Freeze | A hash of the entry list and a future drand round are recorded | Contract |
 | Draw | The drand signature is verified and decides the winner | Contract |
 | Claim | The winner signs with their own wallet; PRESSWIN approves that wallet | Contract |
-| Verify | Anyone recomputes the result from the public proof page, or [without the website](docs/VERIFY_A_DRAW.md) | Browser or Node |
+| Return | An unfrozen, undrawn or unclaimed reward can go back to a fixed recovery address | Contract |
 
 Each organizer can hold at most three locked rewards at once, enforced by the contract.
-
-Rewards that are not frozen, drawn or claimed in time can be returned to a fixed recovery address.
-
-## What is and is not true today
-
-- PRESSWIN's test wallet funds every reward. **Organizers cannot fund prizes yet**, so this is not
-  community funding. A prize an organizer describes is not deposited or verified.
-- The reward is fixed at 10 test XLM, with one winner per campaign.
-- **The draw is not trustless.** PRESSWIN builds the entry list and approves the winner's wallet. Whoever
-  holds the operator key could take an unclaimed reward
-  ([SL-1](docs/SECURITY_LIMITATIONS.md)).
-- The public site, https://presswin.vercel.app, runs an earlier version with X login and entry but
-  **without** the Stellar steps.
+Details: [contract](docs/SMART_CONTRACT.md), [draw](docs/DRAW_FAIRNESS.md), [architecture](docs/ARCHITECTURE.md).
 
 ## Evidence on testnet
 
-An automated browser test ran the built app from publish to verification on 27 December 2026, on a
-contract deployed only for that run ([workflow log](https://github.com/abdallerhnet-web/PRESSWIN/actions/runs/52122542484)).
+Recorded on 27 December 2026 by an automated browser test that ran the built app from publish to
+verification ([workflow log](https://github.com/abdallerhnet-web/PRESSWIN/actions/runs/52162479995)):
 
-- [Contract](https://stellar.expert/explorer/testnet/contract/CC2YQ2MS3Y5HAEBOWNQRYRRSJHBSE6OOJ2W3NZ2P75H7LRA5OCZ6BLUT)
-- [Fund](https://stellar.expert/explorer/testnet/tx/cf60657106ef28aa115fd1d9cd5d7e93055a9bff2719c45c1420d26160921c99)
-- [Freeze](https://stellar.expert/explorer/testnet/tx/8108db2b941ec3f56e196db674f70a2d0082735328f0e3d0a91226d94d77324c)
-- [Draw, with drand verified on-chain](https://stellar.expert/explorer/testnet/tx/c72356f06a6e0b3c0fb23f6ecb93ca7164fb9d50a084d77ee51d4abd2dbf083e)
-- [Claim](https://stellar.expert/explorer/testnet/tx/5a06ad46b590a6738f7d107aedf8fd485a34acc976fc95b46a9fc1c2ec08591c)
+- [Contract](https://stellar.expert/explorer/testnet/contract/CAZ4HMBSRMBL3ID4XIVCA2LI35UQXXZO4R64MOG2Q3NY3HJ4N4WFQMR5)
+- [Fund](https://stellar.expert/explorer/testnet/tx/1a4221377bc3ca70cd167bed041ee02756c852cf261bce6d80ef9e6697d05ca6)
+- [Freeze](https://stellar.expert/explorer/testnet/tx/0e6be0d3b027114cbaeeba7939282f0e28089dd01af812fa943e6ff30428116a)
+- [Draw, drand signature verified on-chain](https://stellar.expert/explorer/testnet/tx/213cc971e82c5bb7416a16ec87b61ab1ca059e9db9c24c799d27c2e30ead3b20)
+- [Claim](https://stellar.expert/explorer/testnet/tx/d73c0b080a97b1a63dd0369056588a57f3b0109a83863e9ea413637ef1eb8a49)
 
-The full output is kept in [TESTNET_EVIDENCE.md](docs/TESTNET_EVIDENCE.md).
+That contract was deployed for the test run. Earlier runs are kept in
+[TESTNET_EVIDENCE.md](docs/TESTNET_EVIDENCE.md). The test uses email test users given X identities and
+signs the claim with a test key; it does not cover the real X screen, the Albedo wallet window or phones.
 
-The test uses email test users given X identities and signs the claim with a test key. It does not
-cover the real X login screen, the Albedo wallet window or phones.
+## Verify a draw
 
-## Run the checks
+Participants see their entry ID after entering. After the freeze, the proof page offers
+**Download evidence**: the giveaway and campaign IDs, the committed rules and every entry ID. The
+[standalone verifier](docs/VERIFY_A_DRAW.md) uses that file, Stellar and drand, with no PRESSWIN server:
 
-No computer is needed to read the results: every push runs `CI`, and code changes pushed to
-`task-005-draw` also run `testnet check`. Neither uses any repository secret. See the
-[Actions tab](https://github.com/abdallerhnet-web/PRESSWIN/actions).
+```bash
+node packages/stellar/verify-draw.mjs evidence.json --entry YOUR_ENTRY_ID
+```
 
-On a computer you need Node.js 22+, pnpm 10, Docker, the Supabase CLI, `psql`, Rust 1.91+ with the
-`wasm32v1-none` target and Stellar CLI (CI uses 30.0.1).
+It checks the rules hash, the entry list hash, drand's signature and the winner calculation, and can
+compare the deployed contract code with your own build (`--wasm`).
+
+## How to run
+
+### The whole app (staging)
+
+The easiest way is GitHub Codespaces, which also works from a phone browser. It needs your own X app.
+Follow [STAGING.md](docs/STAGING.md), then run one command:
+
+```bash
+bash scripts/staging.sh
+```
+
+It starts a local database, deploys its own testnet contract, builds the app and prints the address.
+On your own Linux x86_64 machine the same command needs Docker, Node.js 22+, pnpm 10, Rust and the two
+X variables below.
+
+### Development
 
 ```bash
 pnpm install
+pnpm dev          # http://localhost:3000, needs apps/web/.env.local
 pnpm typecheck && pnpm test
-pnpm contract:test && pnpm contract:build
-supabase start
-bash scripts/e2e.sh        # database rules and app journeys, no Stellar
+pnpm contract:test                     # needs Rust
+pnpm contract:build                    # needs Stellar CLI (CI uses 30.0.1)
+supabase start && bash scripts/e2e.sh  # database rules and app journeys, needs Docker and psql
 ```
 
-The browser test on testnet is `scripts/app-testnet.sh`. The `app` job in
-[testnet-check.yml](.github/workflows/testnet-check.yml) shows every step needed before it.
+The app builds with no variables; account pages then say they are not set up.
 
-`pnpm dev` starts the app at http://localhost:3000. Logging in needs your own X app and Supabase
-project; see [DEVELOPMENT.md](docs/DEVELOPMENT.md).
+### Environment variables
+
+Copy [.env.example](.env.example) to `apps/web/.env.local`. Never commit real values.
+
+| Variable | Secret? | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_APP_URL` | No | Address of the app, used for the login return |
+| `NEXT_PUBLIC_SUPABASE_URL` | No | Supabase project address |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Publishable key, protected by Row Level Security |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Yes** | Server writes; bypasses Row Level Security |
+| `PRESSWIN_CONTRACT_ID` | No | Deployed testnet contract |
+| `STELLAR_OPERATOR_SECRET_KEY` | **Yes** | Signs lock, freeze, draw and claim approval. Testnet key only |
+| `STAGING_X_CLIENT_ID` | No | Staging only: X app OAuth 2.0 client ID |
+| `STAGING_X_CLIENT_SECRET` | **Yes** | Staging only: X app OAuth 2.0 client secret |
+
+Staging fills in the first six itself. For your own hosted copy, see [DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+## Incomplete and trusted parts
+
+**Not built**
+
+- Creators cannot fund prizes. PRESSWIN's test wallet funds every reward, so this is not community
+  funding. A prize a creator describes is not deposited or verified.
+- The reward is fixed at 10 test XLM, one winner per campaign, no redraw.
+- No mainnet, no audit, no rate limiting, English only.
+
+**You still have to trust PRESSWIN**
+
+- It builds the entry list, so it could add or leave out entries before the freeze.
+- It approves the winner's wallet. Whoever holds the operator key **could take an unclaimed reward**.
+
+The full list is in [SECURITY_LIMITATIONS.md](docs/SECURITY_LIMITATIONS.md).
+
+**Public site:** https://presswin.vercel.app runs an earlier version with X login and entry but
+**without** the Stellar steps.
 
 ## Layout
 
@@ -79,13 +154,13 @@ project; see [DEVELOPMENT.md](docs/DEVELOPMENT.md).
 | --- | --- |
 | `contracts/presswin-core` | Soroban contract and tests |
 | `apps/web` | Next.js app |
-| `packages/stellar` | Contract calls, drand and draw verification |
+| `packages/stellar` | Contract calls, drand, verifier |
 | `packages/draw-engine` | Entry list snapshot hashing |
 | `packages/database`, `supabase` | Migrations, Row Level Security and tests |
+| `scripts` | Staging, deployment, refunds, tests, rollback |
 
-More: [contract](docs/SMART_CONTRACT.md), [draw fairness](docs/DRAW_FAIRNESS.md),
-[architecture](docs/ARCHITECTURE.md), [security limits](docs/SECURITY_LIMITATIONS.md),
-[testnet deployment](docs/TESTNET_DEPLOYMENT.md).
+Every push runs CI and testnet checks, with no repository secrets:
+[Actions](https://github.com/abdallerhnet-web/PRESSWIN/actions).
 
 ## Licence
 

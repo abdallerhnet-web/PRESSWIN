@@ -1,5 +1,28 @@
 # Security limitations
 
+Reviewed on 27 December 2026 by reading the contract, server actions and migrations. This is not an
+independent audit.
+
+| ID | Limitation | Worst case | Today's limit | Needed before real value |
+| --- | --- | --- | --- | --- |
+| SL-1 | Operator approves the winner's wallet | Unclaimed reward taken | Testnet, 10 XLM per campaign, disclosed | Claim bound to a key the winner registered at entry |
+| SL-2 | Lock limit does not bind the operator or multiple accounts | More than three locks | Operator balance | Per-organizer signatures on-chain |
+| SL-3 | PRESSWIN builds the entry list | Entries added or left out before the freeze | Participants can check their entry ID; hash fixed after freeze | Entrant-signed entries |
+| SL-4 | Claim eligibility comes from the database | Database admin points the draw record at another account before the claim | Verifier shows the true winning entry ID, but not who owns it | Same as SL-1 |
+| SL-5 | One hot operator key on the web server, no rotation | Theft gives SL-1 on every open campaign and spends the operator balance | Testnet key; constructor is fixed, so replacing it means a new contract | Separate signing service or multisig; rotation |
+| SL-6 | Operator can refuse to freeze or approve | No winner, or winner not paid; reward returns to PRESSWIN's recovery address | Deadlines are public | Permissionless freeze and claim |
+| SL-7 | No rate limit on publishing or locking | Many X accounts drain the operator's test XLM | Three locks per account; refunds recover it after deadlines | Creator-funded rewards, rate limits |
+| SL-8 | X accounts are not people | One person gets many entries | One entry per account | Eligibility rules or proof of personhood |
+| SL-9 | Recovery key is a single key | Losing it strands refunded rewards | Testnet only | Multisig recovery |
+| SL-10 | External services | drand, RPC, X or Supabase outage blocks steps; testnet reset erases records | Refund paths; evidence file saved by users | Monitoring, restore procedure |
+
+Operational items seen in the production database on 27 December 2026, not changed: a function
+`public.rls_auto_enable()` that is not in this repository can be executed by anonymous users
+(review before release); leaked-password protection is off; whether the Email sign-up provider is
+off was not checked. The terms page has no contact details yet.
+
+Details of SL-1 and SL-2 follow.
+
 ## SL-1: the operator can redirect an unclaimed reward (blocks production)
 
 **Status:** open. Accepted on 2026-12-27 for the Stellar Testnet hackathon

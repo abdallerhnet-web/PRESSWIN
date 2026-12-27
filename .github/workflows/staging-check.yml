@@ -25,4 +25,6 @@ jobs:
             export PLAYWRIGHT_DIR=/tmp/pw STAGING_SMOKE=1
             export STAGING_X_CLIENT_ID=dummy-client-id STAGING_X_CLIENT_SECRET=dummy-client-secret
             bash scripts/staging.sh
+            # The README one-minute command.
+            node packages/stellar/verify-draw.mjs docs/evidence/2026-12-27-app-draw.json
           '

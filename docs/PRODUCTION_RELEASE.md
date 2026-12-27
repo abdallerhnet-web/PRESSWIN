@@ -3,7 +3,25 @@
 **Not authorized and not executed.** "Production" means the public website. Stellar stays on
 **testnet** with 10 test XLM. Nothing here uses real money.
 
+## What a release would change in production
+
+Nothing below has been done. Each needs your approval.
+
+| # | Action | Where | Can it be undone? |
+| --- | --- | --- | --- |
+| 1 | Add 3 server variables | Vercel Production | Yes, delete them |
+| 2 | Run migration `20261226180000` | Production Supabase | Triggers yes (rollback script). Table and column stay |
+| 3 | Merge `task-005-draw` into `main` (deploys the site) | GitHub and Vercel | Yes: Instant Rollback plus revert. Git history keeps both |
+| 4 | Add any missing security setting (Email sign-up off) | Production Supabase | Yes |
+| 5 | Users create giveaways and locks on testnet | Live site | **No.** Records stay on Stellar testnet and in the database |
+
+No mainnet funds are involved. Deploying the testnet contract and creating testnet accounts do not
+touch production. Staging does not either, **except** if you add its callback URL to the production X
+app ([STAGING.md](STAGING.md)), which is removable.
+
 ## Before release day
+- [ ] The staging test checklist in [STAGING.md](STAGING.md) passes on a phone.
+- [ ] `public.rls_auto_enable()` has been reviewed.
 - [ ] CI and `testnet check` pass on the exact commit to be released.
 - [ ] Owner gives written approval to release.
 - [ ] Two new testnet accounts (operator, recovery), funded by Friendbot. Secrets never shared.
