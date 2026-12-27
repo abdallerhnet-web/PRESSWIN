@@ -72,10 +72,10 @@ tests, builds, checks every route and compiles the contract. Read the result in 
 | --- | --- |
 | `apps/web` | Next.js app |
 | `packages/shared` | Domain types |
-| `packages/draw-engine` | Entry snapshot hashing (no winner selection yet) |
+| `packages/draw-engine` | Entry list snapshot hashing |
 | `packages/database` | Supabase client factory |
-| `packages/stellar` | Network config and RPC client |
-| `contracts/presswin-core` | Soroban contract skeleton |
+| `packages/stellar` | Contract calls, drand and draw verification |
+| `contracts/presswin-core` | Soroban contract |
 | `docs` | Design documents |
 
 ## Stellar testnet (Task 005)

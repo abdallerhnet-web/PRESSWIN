@@ -3,6 +3,9 @@
 PRESSWIN lets creators, communities and brands run giveaways whose prize and draw can be checked.
 Participants log in with X, the only production login, and need no wallet to enter.
 
+Today PRESSWIN funds a fixed testnet reward; organizer funding is not built. This page is the direction,
+not a list of what works. See the README.
+
 ## Users
 - **Organizer:** funds a prize, sets rules, runs the campaign.
 - **Participant:** signs in socially and enters once.
