@@ -82,8 +82,14 @@ test("publish, list, enter once, view participants", async () => {
   assert.ok(!(await visitor.page("/explore")).includes(`Journey ${run}`));
   assert.ok((await visitor.page(path)).includes("Entries open once the prize is locked."));
   assert.ok((await organizer.page(path)).includes("Lock 10 test XLM"));
-  // Stands in for the Stellar lock, which the testnet check covers.
   const admin = createClient(process.env.API_URL!, process.env.SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  // A giveaway from before Task 005 stays listed and open, and claims no locked reward.
+  assert.ifError((await admin.from("giveaways").update({ legacy_unfunded: true }).eq("id", id)).error);
+  const listed = await visitor.page("/explore");
+  assert.ok(listed.includes(`Journey ${run}`) && listed.includes("No reward locked"));
+  assert.ok((await visitor.page(path)).includes("Log in with X to enter"));
+  assert.ifError((await admin.from("giveaways").update({ legacy_unfunded: false }).eq("id", id)).error);
+  // Stands in for the Stellar lock, which the testnet check covers.
   assert.ifError((await admin.from("giveaways").update({ stellar_campaign_id: `test-${id}` }).eq("id", id)).error);
 
   assert.ok((await visitor.page("/explore")).includes(`Journey ${run}`));

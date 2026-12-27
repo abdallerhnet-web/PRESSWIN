@@ -167,6 +167,14 @@ test("ordinary users cannot create or change draws or pick winners", async () =>
   assert.equal((await anon.from("draws").select("winner_entry_id").eq("giveaway_id", giveawayId)).data?.[0]?.winner_entry_id, null);
 });
 
+test("only the server writes Stellar records", async () => {
+  const record = { giveaway_id: giveawayId, contract_id: "C", prize_stroops: 1, rules_text: "{}" };
+  assert.ok((await owner.db.from("campaign_chain").insert(record)).error);
+  assert.ifError((await admin.from("campaign_chain").insert(record)).error);
+  assert.ok((await owner.db.from("campaign_chain").update({ claimed_by: "G" }).eq("giveaway_id", giveawayId)).error);
+  assert.ok((await player.db.from("campaign_chain").delete().eq("giveaway_id", giveawayId)).error);
+});
+
 test("frozen entries cannot change, even for the server", async () => {
   assert.ok((await admin.from("entries").delete().eq("id", entryId)).error);
   assert.ok((await admin.from("entries").insert(direct(other))).error);
