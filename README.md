@@ -43,6 +43,8 @@ contract deployed only for that run ([workflow log](https://github.com/abdallerh
 - [Draw, with drand verified on-chain](https://stellar.expert/explorer/testnet/tx/c72356f06a6e0b3c0fb23f6ecb93ca7164fb9d50a084d77ee51d4abd2dbf083e)
 - [Claim](https://stellar.expert/explorer/testnet/tx/5a06ad46b590a6738f7d107aedf8fd485a34acc976fc95b46a9fc1c2ec08591c)
 
+The full output is kept in [TESTNET_EVIDENCE.md](docs/TESTNET_EVIDENCE.md).
+
 The test uses email test users given X identities and signs the claim with a test key. It does not
 cover the real X login screen, the Albedo wallet window or phones.
 
@@ -82,3 +84,7 @@ project; see [DEVELOPMENT.md](docs/DEVELOPMENT.md).
 More: [contract](docs/SMART_CONTRACT.md), [draw fairness](docs/DRAW_FAIRNESS.md),
 [architecture](docs/ARCHITECTURE.md), [security limits](docs/SECURITY_LIMITATIONS.md),
 [testnet deployment](docs/TESTNET_DEPLOYMENT.md).
+
+## Licence
+
+[MIT](LICENSE)
