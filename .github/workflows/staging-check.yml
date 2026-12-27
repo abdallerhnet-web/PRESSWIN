@@ -15,6 +15,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm install -g @devcontainers/cli@0
       - run: devcontainer up --workspace-folder .
+      - name: Docker inside the container is ready
+        run: |
+          devcontainer exec --workspace-folder . bash -c '
+            for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && exit 0; sleep 2; done
+            sudo tail -n 40 /tmp/dockerd.log
+            exit 1
+          '
       - name: Start staging and check it
         run: |
           devcontainer exec --workspace-folder . bash -c '
