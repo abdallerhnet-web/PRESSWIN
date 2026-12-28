@@ -101,7 +101,7 @@ export default async function GiveawayPage({
             <dd className="mt-1 text-base font-semibold">{returned ? "Returned to PRESSWIN" : funded ? PRIZE_LABEL : "Nothing"}</dd>
           </div>
           <div>
-            <dt className="text-muted">Organizer&apos;s advertised reward ({giveaway.prizeType}): not deposited, not verified</dt>
+            <dt className="text-muted">Organizer&apos;s advertised reward: not deposited, not verified</dt>
             <dd className="mt-1 text-base font-semibold">{giveaway.prizeDescription}</dd>
           </div>
           <div>

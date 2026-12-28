@@ -3,7 +3,6 @@
 import { useActionState, useState } from "react";
 import { createGiveaway, type CreateState } from "@/app/create/actions";
 import { buttonVariants } from "@/components/ui/button";
-import { PRIZE_TYPES } from "@/lib/giveaway-input";
 
 const EMPTY: CreateState = {
   error: null,
@@ -29,17 +28,15 @@ export function CreateGiveawayForm() {
         <textarea name="description" rows={4} maxLength={5000} defaultValue={values.description} className={field} />
       </label>
       <label className="text-sm font-medium">
-        Prize
-        <input name="prize" required maxLength={500} defaultValue={values.prize} className={field} />
+        Advertised reward (display only)
+        <input name="prize" required maxLength={500} defaultValue={values.prize} className={field} aria-describedby="prize-note" />
       </label>
-      <label className="text-sm font-medium">
-        Prize type
-        <select key={values.prizeType} name="prizeType" defaultValue={values.prizeType} className={field}>
-          {PRIZE_TYPES.map((type) => (
-            <option key={type} value={type}>{type.charAt(0).toUpperCase() + type.slice(1)}</option>
-          ))}
-        </select>
-      </label>
+      <p id="prize-note" className="-mt-3 text-xs text-muted">
+        Shown on your campaign and recorded in its rules. It is not locked or paid by PRESSWIN. This version locks a fixed
+        10 test XLM, whatever you write here.
+      </p>
+      {/* The column is required, but the type changes nothing today, so it is not asked. */}
+      <input type="hidden" name="prizeType" value={values.prizeType} readOnly />
       <label className="text-sm font-medium">
         Closes (your local time)
         <input
@@ -52,8 +49,8 @@ export function CreateGiveawayForm() {
       </label>
       <input type="hidden" name="tzOffset" value={tzOffset || values.tzOffset} readOnly />
       <p className="text-xs text-muted">
-        Entries open once you lock the prize on the next screen. PRESSWIN locks and pays 10 test XLM from its own test
-        wallet, not the prize you describe above. You cannot edit a campaign after publishing. Your name is shown on it.
+        Entries open once you lock the 10 test XLM on the next screen. It comes from PRESSWIN&apos;s own test wallet. You
+        cannot edit a campaign after publishing. Your name is shown on it.
       </p>
       <button type="submit" disabled={pending} className={buttonVariants()}>
         {pending ? "Publishing..." : "Publish campaign"}
