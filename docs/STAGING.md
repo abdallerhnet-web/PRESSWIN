@@ -15,18 +15,19 @@ contract, its own keys. It does not read or change the production database, Verc
 
 ## One-time setup
 
-1. **X app.** At developer.x.com use a **separate** app for staging if your plan allows one: OAuth 2.0,
-   type Web App, "Request email" may stay off. If it does not, you will add a second callback URL to
-   the existing app (step 5).
-   > **Never regenerate the secret of the app production uses.** Production login would stop working.
-   > If you no longer have that secret saved, stop and use a separate app.
-2. **Secrets.** GitHub → your photo → Settings → Codespaces → New secret:
-   `STAGING_X_CLIENT_ID` and `STAGING_X_CLIENT_SECRET`, each allowed for `abdallerhnet-web/PRESSWIN`.
-   Never paste them into chat or a file.
-3. **Create the codespace.** Repository page → branch `task-005-draw` → Code → Codespaces →
+1. **Create the codespace.** Repository page → branch `task-005-draw` → Code → Codespaces →
    Create codespace. Choose the 2-core machine. The first build takes several minutes.
+   In its terminal, print your callback address:
+   `echo "https://${CODESPACE_NAME}-8080.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/auth/v1/callback"`
+2. **X app.** At console.x.com create a **separate** app for staging: OAuth 2.0, type Web App,
+   **Request email turned on** (the login asks for the `users.email` scope), callback set to the
+   address from step 1. Website, terms and privacy: `https://presswin.vercel.app`, `/terms`, `/privacy`.
+   > Do not edit the production app. **Never regenerate its secret**: production login would stop.
+3. **Secrets.** GitHub → your photo → Settings → Codespaces → New secret:
+   `STAGING_X_CLIENT_ID` and `STAGING_X_CLIENT_SECRET`, each allowed for `abdallerhnet-web/PRESSWIN`.
+   Never paste them into chat or a file. Then stop the codespace and start it again so it loads them.
 4. In its terminal: `bash scripts/staging.sh`
-5. Copy the printed **callback** address into the X app's callback URLs. Save.
+5. Check that the printed **callback** address matches the one in the X app.
 6. Open the printed **staging** address. On the first visit GitHub shows a warning page: continue.
 
 ## Each later session
