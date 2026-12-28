@@ -38,8 +38,8 @@ export async function createGiveaway(_previous: CreateState, form: FormData): Pr
   if (error || typeof data !== "string") {
     console.error(`[giveaways] create failed: ${error?.code}`);
     const message = error?.code === "42501"
-      ? "Log out, then continue with X to create a giveaway."
-      : "The giveaway could not be published. Try again.";
+      ? "Log out, then continue with X to create a reward campaign."
+      : "The campaign could not be published. Try again.";
     return { error: message, values };
   }
   redirect(`/giveaway/${data}`);

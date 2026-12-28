@@ -16,7 +16,7 @@ and the random number on Stellar, so those claims can be checked.
 | Path | Who | What they do today |
 | --- | --- | --- |
 | **I'm participating** | Anyone with an X account | Enter with no wallet, get an entry ID, check the result. Only the winner needs a Stellar wallet |
-| **I'm funding / creating** | Creators, communities, brands | Publish a giveaway, lock the reward, freeze entries and draw, with a public proof page |
+| **I'm funding / creating** | Creators, communities, brands | Publish a reward campaign, lock the reward, freeze entries and draw, with a public proof page |
 
 Today the locked reward is PRESSWIN's own 10 test XLM. Creators and communities cannot put in their own
 funds yet ([what is incomplete](#incomplete-and-trusted-parts)).

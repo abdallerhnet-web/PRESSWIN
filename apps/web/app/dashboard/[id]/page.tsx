@@ -31,7 +31,7 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
   const people = (data ?? []) as Participant[];
 
   return (
-    <PageShell title="Participants" intro={giveaway.data?.title ?? "Your giveaway"}>
+    <PageShell title="Participants" intro={giveaway.data?.title ?? "Your campaign"}>
       <div className="max-w-md">
         <ButtonLink href={`/giveaway/${id}`} variant="outline">View public page</ButtonLink>
         {error ? (

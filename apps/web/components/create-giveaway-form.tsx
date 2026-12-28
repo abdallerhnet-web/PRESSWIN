@@ -53,10 +53,10 @@ export function CreateGiveawayForm() {
       <input type="hidden" name="tzOffset" value={tzOffset || values.tzOffset} readOnly />
       <p className="text-xs text-muted">
         Entries open once you lock the prize on the next screen. PRESSWIN locks and pays 10 test XLM from its own test
-        wallet, not the prize you describe above. You cannot edit a giveaway after publishing. Your name is shown on it.
+        wallet, not the prize you describe above. You cannot edit a campaign after publishing. Your name is shown on it.
       </p>
       <button type="submit" disabled={pending} className={buttonVariants()}>
-        {pending ? "Publishing..." : "Publish giveaway"}
+        {pending ? "Publishing..." : "Publish campaign"}
       </button>
     </form>
   );

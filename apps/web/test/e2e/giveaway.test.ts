@@ -98,7 +98,7 @@ test("publish, list, enter once, view participants", async () => {
 
   assert.equal(location(await player.submit(path)), path);
   assert.ok((await player.page(path)).includes("You are entered."));
-  assert.ok(!(await player.page(path)).includes("Enter giveaway"));
+  assert.ok(!(await player.page(path)).includes("Enter campaign"));
 
   const people = await organizer.page(`/dashboard/${id}`);
   assert.ok(people.includes(`@ply_${run}`));

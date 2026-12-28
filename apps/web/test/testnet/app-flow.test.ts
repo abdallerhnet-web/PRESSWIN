@@ -53,7 +53,7 @@ async function person(browser: any, handle?: string) {
     const { data, error } = await supabase.auth.signUp({ email: `${handle}@example.com`, password: "correct-horse-battery" });
     assert.ifError(error);
     userId = data.user!.id;
-    linkXIdentity(userId, `${handle}_id`, handle, `Name ${handle}`);
+    linkXIdentity(userId, `${handle}_id`, handle, "Demo user - test data");
     await context.addCookies([...jar].map(([name, value]) => ({ name, value, url: app })));
   }
   const page = await context.newPage();
@@ -87,22 +87,22 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     const run = randomUUID().slice(0, 8);
-    const organizer = await person(browser, `org_${run}`);
-    const players = [await person(browser, `one_${run}`), await person(browser, `two_${run}`)];
+    const organizer = await person(browser, `demo_creator_${run}`);
+    const players = [await person(browser, `demo_one_${run}`), await person(browser, `demo_two_${run}`)];
     const visitor = await person(browser);
 
     // Publish through the real form. The field has minute precision.
     const publish = async (title: string, closing: string): Promise<string> => {
       await organizer.open("/create");
       await organizer.page.locator('input[name="title"]').fill(title);
-      await organizer.page.locator('input[name="prize"]').fill("Test prize");
+      await organizer.page.locator('input[name="prize"]').fill("Demo prize (test data)");
       await organizer.page.locator('input[name="closesAt"]').fill(closing);
-      await organizer.page.getByRole("button", { name: "Publish giveaway" }).click();
+      await organizer.page.getByRole("button", { name: "Publish campaign" }).click();
       await organizer.page.waitForURL(/\/giveaway\/[0-9a-f-]{36}$/);
       return new URL(organizer.page.url()).pathname;
     };
     const closing = new Date(Date.now() + 200_000).toISOString().slice(0, 16);
-    const path = await publish(`Testnet flow ${run}`, closing);
+    const path = await publish(`DEMO test campaign ${run}`, closing);
     const id = path.split("/").pop()!;
 
     const giveaway = async () =>
@@ -127,7 +127,7 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
     const entryIdOf = new Map<string, string>();
     for (const player of players) {
       await player.open(path);
-      await player.page.getByRole("button", { name: "Enter giveaway" }).click();
+      await player.page.getByRole("button", { name: "Enter campaign" }).click();
       await sees(player.page, "You are entered.");
       const shown = (await player.page.getByTestId("entry-id").innerText()).trim();
       const row = await admin.from("entries").select("id").eq("giveaway_id", id).eq("user_id", player.userId!).single();
@@ -136,8 +136,8 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
     }
     assert.equal(await visitor.page.getByTestId("entry-id").count(), 0);
     await organizer.open(`/dashboard/${id}`);
-    await sees(organizer.page, `@one_${run}`);
-    await sees(organizer.page, `@two_${run}`);
+    await sees(organizer.page, `@demo_one_${run}`);
+    await sees(organizer.page, `@demo_two_${run}`);
 
     // Freeze after closing, allowing for ledger time.
     await sleep(Math.max(0, Date.parse(`${closing}:00Z`) + 15_000 - Date.now()));
@@ -212,7 +212,7 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
     // The limit: the claim freed the first slot, so three more locks fit and a fourth does not.
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
     for (let n = 1; n <= 4; n++) {
-      const extra = await publish(`Cap ${n} ${run}`, tomorrow);
+      const extra = await publish(`DEMO test limit ${n} ${run}`, tomorrow);
       const extraId = extra.split("/").pop()!;
       const locked = async () =>
         Boolean((await admin.from("giveaways").select("stellar_campaign_id").eq("id", extraId).single()).data!.stellar_campaign_id);
@@ -228,7 +228,7 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
     // The participant can find the campaign again.
     await loser.open("/dashboard");
     await sees(loser.page, "Campaigns you joined");
-    await sees(loser.page, `Testnet flow ${run}`);
+    await sees(loser.page, `DEMO test campaign ${run}`);
     console.log("LISTED the joined campaign on the participant's dashboard");
 
     // Phone-sized screenshots of the built app, for review.

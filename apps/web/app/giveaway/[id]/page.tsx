@@ -17,14 +17,14 @@ import { isAcceptingEntries } from "@/lib/giveaway-input";
 import { getGiveaway, type ListedGiveaway } from "@/lib/giveaways";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Giveaway" };
+export const metadata: Metadata = { title: "Campaign" };
 /** Stellar transactions started here take several seconds. */
 export const maxDuration = 60;
 
 const ERRORS: Record<string, string> = {
   duplicate: "You have already entered.",
-  closed: "This giveaway is not accepting entries.",
-  own: "You cannot enter your own giveaway.",
+  closed: "This campaign is not accepting entries.",
+  own: "You cannot enter your own campaign.",
   nox: "Log out, then continue with X to enter.",
   failed: "Your entry could not be saved. Try again.",
 };
@@ -64,10 +64,10 @@ export default async function GiveawayPage({
 
   if (!giveaway) {
     return (
-      <PageShell title="Giveaway not available" intro="It may not exist, or it is not published.">
+      <PageShell title="Campaign not available" intro="It may not exist, or it is not published.">
         <EmptyState
           title="Nothing to show"
-          body="Check the link, or browse published giveaways."
+          body="Check the link, or browse published campaigns."
           action={<ButtonLink href="/explore" variant="outline">Back to explore</ButtonLink>}
         />
       </PageShell>
@@ -122,7 +122,7 @@ export default async function GiveawayPage({
             <>
               <ButtonLink href={`/dashboard/${giveaway.id}`} variant="outline">View participants</ButtonLink>
               {!funded && (!closed || giveaway.legacy) && (
-                <ChainStep action={lockPrizeAction} giveawayId={giveaway.id} label={`Lock ${PRIZE_LABEL}`} hint={giveaway.legacy ? "Adds a PRESSWIN test reward so this giveaway can be drawn." : "Entries open once the prize is locked. PRESSWIN's test wallet funds it."} />
+                <ChainStep action={lockPrizeAction} giveawayId={giveaway.id} label={`Lock ${PRIZE_LABEL}`} hint={giveaway.legacy ? "Adds a PRESSWIN test reward so this campaign can be drawn." : "Entries open once the prize is locked. PRESSWIN's test wallet funds it."} />
               )}
               {funded && closed && !drawn && !returned && !(refundable && onChain?.status === "Funded") && (
                 <ChainStep
@@ -151,7 +151,7 @@ export default async function GiveawayPage({
           ) : (
             <form action={enterGiveaway}>
               <input type="hidden" name="giveawayId" value={giveaway.id} />
-              <button type="submit" className={buttonVariants()}>Enter giveaway</button>
+              <button type="submit" className={buttonVariants()}>Enter campaign</button>
               <p className="mt-3 text-xs text-muted">No wallet needed. The organizer will see your X name, handle and picture.</p>
             </form>
           )}
@@ -163,7 +163,7 @@ export default async function GiveawayPage({
           </p>
         )}
         {!funded && giveaway.legacy && (
-          <p className="mt-6 text-sm">Published before PRESSWIN locked rewards. Nothing is held for this giveaway.</p>
+          <p className="mt-6 text-sm">Published before PRESSWIN locked rewards. Nothing is held for this campaign.</p>
         )}
         {funded && giveaway.legacy && (
           <p className="mt-6 text-sm">The demo reward was locked after entries had opened.</p>

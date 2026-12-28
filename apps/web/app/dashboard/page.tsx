@@ -80,9 +80,9 @@ export default async function DashboardPage() {
       </section>
 
       <section className="mt-10 max-w-md">
-        <h2 className="text-lg font-semibold">Your giveaways</h2>
+        <h2 className="text-lg font-semibold">Campaigns you created</h2>
         {failed ? (
-          <p role="alert" className="mt-3 text-sm">Your giveaways could not be loaded. Try again shortly.</p>
+          <p role="alert" className="mt-3 text-sm">Your campaigns could not be loaded. Try again shortly.</p>
         ) : !mine?.data?.length ? (
           <p className="mt-3 text-sm text-muted">You have not published any yet.</p>
         ) : (
@@ -99,7 +99,7 @@ export default async function DashboardPage() {
             ))}
           </ul>
         )}
-        <ButtonLink href="/create" className="mt-4">Create a giveaway</ButtonLink>
+        <ButtonLink href="/create" className="mt-4">Create a reward campaign</ButtonLink>
       </section>
     </PageShell>
   );
