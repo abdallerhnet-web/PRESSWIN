@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name}: ${BRAND.tagline}`, template: `%s | ${BRAND.name}` },
-  description: "Transparent giveaways for creators, communities and brands, built on Stellar.",
+  description: "Prize campaigns anyone can check, built on Stellar. Testnet MVP.",
   icons: { icon: "/icon.svg" },
 };
 

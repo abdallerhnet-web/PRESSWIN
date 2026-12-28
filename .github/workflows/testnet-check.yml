@@ -83,7 +83,14 @@ jobs:
           echo "::add-mask::$WINNER_SECRET"
           export PLAYWRIGHT_DIR="$RUNNER_TEMP/pw"
           export EVIDENCE_PATH="$RUNNER_TEMP/evidence.json"
+          export SHOTS_DIR="$RUNNER_TEMP/shots"
           bash scripts/app-testnet.sh
+      # Printed as text so they can be read back from the log. Test data only.
+      - name: Print screenshots
+        run: |
+          for f in "$RUNNER_TEMP"/shots/*.jpg; do
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w 200 "$f"; echo "SHOT-END"
+          done
       # The verifier alone, in an empty directory: no PRESSWIN code, website or database.
       - name: Verify the draw independently
         run: |

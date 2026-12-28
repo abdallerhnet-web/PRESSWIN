@@ -149,6 +149,9 @@ Staging fills in the first six itself. For your own hosted copy, see [DEVELOPMEN
 
 The full list is in [SECURITY_LIMITATIONS.md](docs/SECURITY_LIMITATIONS.md).
 
+**Roadmap, none of it available yet:** community funding, stablecoins, rewards sent to X handles, gift cards,
+NFTs and collectibles, other eligible assets where the law allows, and more languages.
+
 **Public site:** https://presswin.vercel.app runs an earlier version with X login and entry but
 **without** the Stellar steps.
 

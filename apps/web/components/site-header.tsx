@@ -4,9 +4,9 @@ import { cookies } from "next/headers";
 import { readSupabaseEnv } from "@/lib/supabase/env";
 
 const LINKS = [
-  { href: "/explore", label: "Explore" },
+  { href: "/explore", label: "Participate" },
+  { href: "/create", label: "Create / Fund" },
   { href: "/how-it-works", label: "How it works" },
-  { href: "/create", label: "Create" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/login", label: "Log in" },
 ] as const;
@@ -27,7 +27,7 @@ export async function SiteHeader() {
           <span aria-hidden className="size-3 rounded-full bg-accent" />
           {BRAND.name}
         </Link>
-        <nav aria-label="Main" className="-mx-2 flex overflow-x-auto text-sm text-muted">
+        <nav aria-label="Main" className="-mx-2 flex flex-wrap text-sm text-muted">
           {links.map((link) => (
             <Link key={link.href} href={link.href} className="flex min-h-11 shrink-0 items-center px-2 hover:text-foreground sm:px-3">
               {link.label}

@@ -225,6 +225,24 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
         console.log("REFUSED a fourth active lock in the app");
       }
     }
+    // The participant can find the campaign again.
+    await loser.open("/dashboard");
+    await sees(loser.page, "Campaigns you joined");
+    await sees(loser.page, `Testnet flow ${run}`);
+    console.log("LISTED the joined campaign on the participant's dashboard");
+
+    // Phone-sized screenshots of the built app, for review.
+    const shots = process.env.SHOTS_DIR;
+    if (shots) {
+      for (const [who, route, name] of [
+        [visitor, "/", "home"], [visitor, "/explore", "participate"],
+        [organizer, "/create", "create"], [loser, "/dashboard", "dashboard"],
+      ] as const) {
+        await who.page.setViewportSize({ width: 390, height: 844 });
+        await who.open(route);
+        await who.page.screenshot({ path: join(shots, `${name}.jpg`), type: "jpeg", quality: 55, fullPage: true });
+      }
+    }
     console.log("PASS app flow");
   } finally {
     await browser.close();

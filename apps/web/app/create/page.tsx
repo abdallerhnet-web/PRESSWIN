@@ -14,7 +14,7 @@ export default async function CreatePage() {
   if (!auth?.data.user) redirect("/login?next=/create");
 
   return (
-    <PageShell title="Create a giveaway" intro="Set a prize, rules and closing time.">
+    <PageShell title="Create a giveaway" intro="Set rules and a closing time. The reward locked today is 10 test XLM from PRESSWIN; you cannot add your own funds yet.">
       <Card className="max-w-lg">
         <CreateGiveawayForm />
       </Card>
