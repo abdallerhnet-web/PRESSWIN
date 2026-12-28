@@ -2,21 +2,24 @@
 
 **Press. Enter. Win.** Giveaways where the draw can be checked, on Stellar.
 
+PRESSWIN is community-funded reward infrastructure. The hackathon MVP focuses on **verifiable prize
+campaigns**. Community funding is not built yet: the test reward comes from PRESSWIN.
+
 Online giveaways usually ask people to trust the host: that a prize exists, that the winner was picked
 fairly and that they were really in the draw. PRESSWIN records the rules, the entry list's fingerprint
 and the random number on Stellar, so those claims can be checked.
 
 **Stellar testnet only. Not audited. Nothing here has real value.**
 
-## Who it is for
+## Two ways in
 
-| User | What they get |
-| --- | --- |
-| **Campaign creators** (creators, communities, brands) | Publish a giveaway, lock a reward, freeze entries and draw, with a public proof page |
-| **Participants** | Enter with an X account and no wallet, get an entry ID, and check the result themselves. Only the winner needs a Stellar wallet |
+| Path | Who | What they do today |
+| --- | --- | --- |
+| **I'm participating** | Anyone with an X account | Enter with no wallet, get an entry ID, check the result. Only the winner needs a Stellar wallet |
+| **I'm funding / creating** | Creators, communities, brands | Publish a giveaway, lock the reward, freeze entries and draw, with a public proof page |
 
-Today the locked reward is PRESSWIN's own 10 test XLM. Creators cannot fund prizes yet
-([what is incomplete](#incomplete-and-trusted-parts)).
+Today the locked reward is PRESSWIN's own 10 test XLM. Creators and communities cannot put in their own
+funds yet ([what is incomplete](#incomplete-and-trusted-parts)).
 
 ## Try it in one minute: check a real draw
 
@@ -54,7 +57,8 @@ flowchart LR
 | Return | An unfrozen, undrawn or unclaimed reward can go back to a fixed recovery address | Contract |
 
 Each organizer can hold at most three locked rewards at once, enforced by the contract.
-Details: [contract](docs/SMART_CONTRACT.md), [draw](docs/DRAW_FAIRNESS.md), [architecture](docs/ARCHITECTURE.md).
+Details: [contract](docs/SMART_CONTRACT.md), [draw](docs/DRAW_FAIRNESS.md), [architecture](docs/ARCHITECTURE.md),
+[testnet deployment](docs/TESTNET_DEPLOYMENT.md). Contract source: [contracts/presswin-core](contracts/presswin-core).
 
 ## Evidence on testnet
 
@@ -159,7 +163,7 @@ The full list is in [SECURITY_LIMITATIONS.md](docs/SECURITY_LIMITATIONS.md).
 | `packages/database`, `supabase` | Migrations, Row Level Security and tests |
 | `scripts` | Staging, deployment, refunds, tests, rollback |
 
-Every push runs CI and testnet checks, with no repository secrets:
+CI runs on every push and testnet checks run when the code changes, with no repository secrets:
 [Actions](https://github.com/abdallerhnet-web/PRESSWIN/actions).
 
 ## Licence
