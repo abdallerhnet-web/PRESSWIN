@@ -2,17 +2,21 @@
 
 import { useState, useTransition } from "react";
 import { prepareClaimAction, submitClaimAction } from "@/app/giveaway/[id]/chain-actions";
+import { useT } from "@/components/i18n-provider";
 import { buttonVariants } from "@/components/ui/button";
+import type { Msg } from "@/lib/i18n";
 import { OPERATOR_LIMIT } from "@/lib/disclosure";
 
 const field = "mt-1 w-full rounded-lg border border-white/20 bg-transparent p-3 font-mono text-xs";
 
 /** The winner proves they own a wallet by signing the claim with it. */
 export function ClaimPrize({ giveawayId, prize }: { giveawayId: string; prize: string }) {
+  const t = useT();
   const [wallet, setWallet] = useState("");
   const [xdr, setXdr] = useState<string | null>(null);
   const [signed, setSigned] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const prizeText = t(prize as Msg);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
 
@@ -45,49 +49,52 @@ export function ClaimPrize({ giveawayId, prize }: { giveawayId: string; prize: s
     }
   };
 
-  if (done) return <p role="status" className="font-semibold text-accent">{`${prize} sent to your wallet.`}</p>;
+  if (done) return <p role="status" className="font-semibold text-accent">{t("{prize} sent to your wallet.", { prize: prizeText })}</p>;
 
   return (
     <div>
-      <p className="font-semibold text-accent">You won. Claim within 7 days of the draw.</p>
-      <p className="mt-2 text-xs text-muted">{OPERATOR_LIMIT}</p>
+      <p className="font-semibold text-accent">{t("You won. Claim within 7 days of the draw.")}</p>
+      <p className="mt-2 text-xs text-muted">{t(OPERATOR_LIMIT)}</p>
       {!xdr ? (
         <>
           <label className="mt-3 block text-sm">
-            Your Stellar testnet address
-            <input className={field} value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="G…" autoCapitalize="characters" autoCorrect="off" />
+            {t("Your Stellar testnet address")}
+            <input dir="ltr" className={field} value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="G…" autoCapitalize="characters" autoCorrect="off" />
           </label>
-          <p className="mt-2 text-xs text-muted">Use a wallet you already control. It needs a little test XLM to pay the network fee.</p>
+          <p className="mt-2 text-xs text-muted">{t("Use a wallet you already control. It needs a little test XLM to pay the network fee.")}</p>
           <button type="button" className={`${buttonVariants()} mt-3`} disabled={pending || !wallet} onClick={prepare}>
-            {pending ? "Preparing…" : "Continue"}
+            {t(pending ? "Preparing…" : "Continue")}
           </button>
         </>
       ) : (
         <>
-          <p className="mt-3 text-sm">{`You are signing a claim of ${prize} to ${wallet.slice(0, 6)}…${wallet.slice(-6)} on Stellar testnet. It expires in about 10 minutes.`}</p>
+          <p className="mt-3 text-sm">{t("You are signing a claim of {prize} to {wallet} on Stellar testnet. It expires in about 10 minutes.", {
+            prize: prizeText,
+            wallet: `${wallet.slice(0, 6)}…${wallet.slice(-6)}`,
+          })}</p>
           <button type="button" className={`${buttonVariants()} mt-3`} disabled={pending} onClick={signWithAlbedo}>
-            {pending ? "Sending…" : "Sign with Albedo"}
+            {t(pending ? "Sending…" : "Sign with Albedo")}
           </button>
           <details className="mt-4 text-sm">
-            <summary>Use another wallet</summary>
+            <summary>{t("Use another wallet")}</summary>
             <label className="mt-3 block">
-              1. Copy this and sign it in your wallet
-              <textarea className={field} readOnly rows={4} value={xdr} onFocus={(e) => e.target.select()} />
+              {t("1. Copy this and sign it in your wallet")}
+              <textarea dir="ltr" className={field} readOnly rows={4} value={xdr} onFocus={(e) => e.target.select()} />
             </label>
             <label className="mt-3 block">
-              2. Paste the signed result
-              <textarea className={field} rows={4} value={signed} onChange={(e) => setSigned(e.target.value)} />
+              {t("2. Paste the signed result")}
+              <textarea dir="ltr" className={field} rows={4} value={signed} onChange={(e) => setSigned(e.target.value)} />
             </label>
             <button type="button" className={`${buttonVariants()} mt-3`} disabled={pending || !signed} onClick={() => start(() => send(signed))}>
-              Send signed claim
+              {t("Send signed claim")}
             </button>
           </details>
           <button type="button" className="mt-4 block text-xs underline" onClick={() => { setXdr(null); setSigned(""); setError(null); }}>
-            Start again
+            {t("Start again")}
           </button>
         </>
       )}
-      {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-red-400">{t(error as Msg)}</p>}
     </div>
   );
 }

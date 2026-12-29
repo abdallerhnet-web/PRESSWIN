@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { LegalPage, type Section } from "@/components/legal-page";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Privacy Policy") };
+}
 
 const SECTIONS: readonly Section[] = [
   { heading: "What we receive from X", body: [

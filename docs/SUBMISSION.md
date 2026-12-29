@@ -57,7 +57,10 @@ LIMITS
 Testnet only, not audited, not trustless. PRESSWIN builds the entry list and approves the winner's wallet, so the operator key could take an unclaimed reward. There is no rate limiting.
 
 NEXT
-Creator and community funding, and a key registered at entry so only the winner can claim. Later, not built today: stablecoins, rewards to X handles, gift cards, NFTs, other eligible assets where the law allows, and more languages.
+Creator and community funding, and a key registered at entry so only the winner can claim. Later, not built today: stablecoins, rewards to X handles, gift cards, NFTs, other eligible assets where the law allows, and reviewed translations.
+
+LANGUAGES
+The interface is available in English, Hausa, Nigerian Pidgin, French, Simplified Chinese, Traditional Chinese and Arabic. The translations have not been checked by native speakers.
 
 ## Demo script (about 2 minutes)
 

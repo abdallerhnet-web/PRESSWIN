@@ -5,9 +5,12 @@ import { PageShell } from "@/components/page-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isUuid } from "@/lib/giveaway-input";
+import { getT } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Participants" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Participants") };
+}
 export const dynamic = "force-dynamic";
 
 interface Participant {
@@ -30,17 +33,19 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
   const giveaway = await supabase.from("giveaways").select("title").eq("id", id).maybeSingle<{ title: string }>();
   const people = (data ?? []) as Participant[];
 
+  const t = await getT();
+
   return (
-    <PageShell title="Participants" intro={giveaway.data?.title ?? "Your campaign"}>
+    <PageShell title={t("Participants")} intro={giveaway.data?.title ?? t("Your campaign")}>
       <div className="max-w-md">
-        <ButtonLink href={`/giveaway/${id}`} variant="outline">View public page</ButtonLink>
+        <ButtonLink href={`/giveaway/${id}`} variant="outline">{t("View public page")}</ButtonLink>
         {error ? (
-          <p role="alert" className="mt-6 text-sm">Participants could not be loaded. Try again shortly.</p>
+          <p role="alert" className="mt-6 text-sm">{t("Participants could not be loaded. Try again shortly.")}</p>
         ) : people.length === 0 ? (
-          <p className="mt-6 text-sm text-muted">No entries yet. Share the public page.</p>
+          <p className="mt-6 text-sm text-muted">{t("No entries yet. Share the public page.")}</p>
         ) : (
           <>
-            <p className="mt-6 text-sm text-muted">{`Showing ${people.length}`}</p>
+            <p className="mt-6 text-sm text-muted">{t("Showing {n}", { n: people.length })}</p>
             <ul className="mt-3 flex flex-col gap-3">
               {people.map((p, i) => (
                 <li key={p.x_username ?? i}>
@@ -50,8 +55,8 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
                       <img src={p.avatar_url} alt="" width={40} height={40} referrerPolicy="no-referrer" className="size-10 rounded-full" />
                     )}
                     <div className="min-w-0 break-words">
-                      <p className="font-semibold">{p.display_name}</p>
-                      {p.x_username && <p className="text-sm text-muted">{`@${p.x_username}`}</p>}
+                      <p dir="auto" className="font-semibold">{p.display_name}</p>
+                      {p.x_username && <p className="text-sm text-muted"><bdi dir="ltr">{`@${p.x_username}`}</bdi></p>}
                       <p className="text-xs text-muted"><LocalTime iso={p.entered_at} /></p>
                     </div>
                   </Card>

@@ -37,8 +37,8 @@ async function balance(address: string): Promise<number> {
 }
 
 /** A separate browser profile, signed in as a new X-linked user when a handle is given. */
-async function person(browser: any, handle?: string) {
-  const context = await browser.newContext({ timezoneId: "UTC" });
+async function person(browser: any, handle?: string, timezoneId = "UTC") {
+  const context = await browser.newContext({ timezoneId });
   let userId: string | null = null;
   if (handle) {
     const jar = new Map<string, string>();
@@ -101,7 +101,7 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
       await organizer.page.waitForURL(/\/giveaway\/[0-9a-f-]{36}$/);
       return new URL(organizer.page.url()).pathname;
     };
-    const closing = new Date(Date.now() + 200_000).toISOString().slice(0, 16);
+    const closing = new Date(Date.now() + 260_000).toISOString().slice(0, 16);
     const path = await publish(`DEMO test campaign ${run}`, closing);
     const id = path.split("/").pop()!;
 
@@ -139,8 +139,53 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
     await sees(organizer.page, `@demo_one_${run}`);
     await sees(organizer.page, `@demo_two_${run}`);
 
+    // The countdown follows the closing timestamp, ticks, and ignores the viewer's time zone.
+    const closesAt = Date.parse(`${closing}:00Z`);
+    const secondsLeft = async (page: any) => {
+      const [d = 0, h = 0, m = 0, s = 0] = (await page.getByTestId("countdown").locator("dd").allInnerTexts()).map(Number);
+      return d * 86_400 + h * 3600 + m * 60 + s;
+    };
+    const reader = await person(browser, undefined, "Asia/Tokyo");
+    await reader.page.setViewportSize({ width: 390, height: 844 });
+    await reader.open(path);
+    await visitor.open(path);
+    const first = await secondsLeft(visitor.page);
+    await sleep(2500);
+    const second = await secondsLeft(visitor.page);
+    assert.ok(second < first && first - second <= 4, `countdown went ${first} to ${second}`);
+    for (const page of [visitor.page, reader.page]) {
+      const expected = (closesAt - Date.now()) / 1000;
+      assert.ok(Math.abs((await secondsLeft(page)) - expected) <= 3, "countdown does not match the closing time");
+    }
+    console.log(`COUNTDOWN ticking, ${second}s left, same in UTC and Tokyo`);
+    const shots = process.env.SHOTS_DIR;
+    const shot = async (page: any, name: string) => {
+      if (shots) await page.screenshot({ path: join(shots, `${name}.jpg`), type: "jpeg", quality: 55, fullPage: true });
+    };
+    await shot(reader.page, "countdown");
+
+    // Switching language: right to left, remembered, and the organizer's words stay as written.
+    await reader.page.getByTestId("language").selectOption("ar");
+    await reader.page.locator('html[dir="rtl"][lang="ar"]').waitFor();
+    await reader.open(path);
+    assert.equal(await reader.page.locator("html").getAttribute("dir"), "rtl");
+    assert.equal(await reader.page.getByTestId("language").inputValue(), "ar");
+    await sees(reader.page, `DEMO test campaign ${run}`);
+    await sees(reader.page, "Demo prize (test data)");
+    await shot(reader.page, "arabic");
+    await reader.page.getByTestId("language").selectOption("zh-TW");
+    await reader.page.locator('html[dir="ltr"][lang="zh-TW"]').waitFor();
+    await shot(reader.page, "chinese");
+    await reader.page.getByTestId("language").selectOption("en");
+    await reader.page.locator('html[lang="en"]').waitFor();
+    console.log("LANGUAGE switched to Arabic and Traditional Chinese, remembered after reload");
+
     // Freeze after closing, allowing for ledger time.
-    await sleep(Math.max(0, Date.parse(`${closing}:00Z`) + 15_000 - Date.now()));
+    await sleep(Math.max(0, closesAt + 15_000 - Date.now()));
+    // The page left open since before the deadline says CLOSED without a manual reload.
+    await visitor.page.getByTestId("countdown").getByText("CLOSED").waitFor({ timeout: 5_000 });
+    assert.equal(await visitor.page.getByTestId("countdown").locator("dd").count(), 0);
+    console.log("COUNTDOWN reached CLOSED on an open page");
     await step(organizer, path, /Freeze entries|Draw the winner/, async () => Boolean((await record())!.freeze_tx));
 
     // Draw once the committed drand round is public.
@@ -231,8 +276,10 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
     await sees(loser.page, `DEMO test campaign ${run}`);
     console.log("LISTED the joined campaign on the participant's dashboard");
 
+    // Open campaign cards count down too (the three locked above close tomorrow).
+    await visitor.open("/explore");
+    assert.ok((await visitor.page.getByTestId("countdown").locator("dd").count()) >= 12);
     // Phone-sized screenshots of the built app, for review.
-    const shots = process.env.SHOTS_DIR;
     if (shots) {
       for (const [who, route, name] of [
         [visitor, "/", "home"], [visitor, "/explore", "participate"],
@@ -240,7 +287,7 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
       ] as const) {
         await who.page.setViewportSize({ width: 390, height: 844 });
         await who.open(route);
-        await who.page.screenshot({ path: join(shots, `${name}.jpg`), type: "jpeg", quality: 55, fullPage: true });
+        await shot(who.page, name);
       }
     }
     console.log("PASS app flow");

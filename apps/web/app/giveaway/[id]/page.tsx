@@ -3,6 +3,7 @@ import { enterGiveaway } from "@/app/giveaway/[id]/actions";
 import { advanceDrawAction, lockPrizeAction, refundPrizeAction } from "@/app/giveaway/[id]/chain-actions";
 import { ChainStep } from "@/components/chain-step";
 import { ClaimPrize } from "@/components/claim-prize";
+import { Countdown } from "@/components/countdown";
 import { EmptyState } from "@/components/empty-state";
 import { LocalTime } from "@/components/local-time";
 import { PageShell } from "@/components/page-shell";
@@ -15,13 +16,17 @@ import { chain, PRIZE_LABEL } from "@/lib/chain/config";
 import { OPERATOR_LIMIT } from "@/lib/disclosure";
 import { isAcceptingEntries } from "@/lib/giveaway-input";
 import { getGiveaway, type ListedGiveaway } from "@/lib/giveaways";
+import type { Msg } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Campaign" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Campaign") };
+}
 /** Stellar transactions started here take several seconds. */
 export const maxDuration = 60;
 
-const ERRORS: Record<string, string> = {
+const ERRORS: Record<string, Msg> = {
   duplicate: "You have already entered.",
   closed: "This campaign is not accepting entries.",
   own: "You cannot enter your own campaign.",
@@ -61,14 +66,15 @@ export default async function GiveawayPage({
   const { id } = await params;
   const { enter } = await searchParams;
   const giveaway = await getGiveaway(id);
+  const t = await getT();
 
   if (!giveaway) {
     return (
-      <PageShell title="Campaign not available" intro="It may not exist, or it is not published.">
+      <PageShell title={t("Campaign not available")} intro={t("It may not exist, or it is not published.")}>
         <EmptyState
-          title="Nothing to show"
-          body="Check the link, or browse published campaigns."
-          action={<ButtonLink href="/explore" variant="outline">Back to explore</ButtonLink>}
+          title={t("Nothing to show")}
+          body={t("Check the link, or browse published campaigns.")}
+          action={<ButtonLink href="/explore" variant="outline">{t("Back to explore")}</ButtonLink>}
         />
       </PageShell>
     );
@@ -92,90 +98,91 @@ export default async function GiveawayPage({
   const error = enter && Object.hasOwn(ERRORS, enter) ? ERRORS[enter] : null;
 
   return (
-    <PageShell title={giveaway.title} intro={`By ${giveaway.organizerName}`}>
+    <PageShell title={giveaway.title} intro={t("By {name}", { name: giveaway.organizerName })}>
       <Card className="max-w-lg break-words">
-        <Badge>{open ? "Open" : returned ? "Reward returned" : drawn ? "Drawn" : closed ? "Closed" : "Awaiting funds"}</Badge>
+        <Badge>{t(open ? "Open" : returned ? "Reward returned" : drawn ? "Drawn" : closed ? "Closed" : "Awaiting funds")}</Badge>
+        {enterable && giveaway.status === "open" && <Countdown closesAt={giveaway.closesAt} serverNow={Date.now()} />}
         <dl className="mt-4 space-y-4 text-sm">
           <div>
-            <dt className="text-muted">PRESSWIN-funded testnet demo reward, locked on Stellar</dt>
-            <dd className="mt-1 text-base font-semibold">{returned ? "Returned to PRESSWIN" : funded ? PRIZE_LABEL : "Nothing"}</dd>
+            <dt className="text-muted">{t("PRESSWIN-funded testnet demo reward, locked on Stellar")}</dt>
+            <dd className="mt-1 text-base font-semibold">{t(returned ? "Returned to PRESSWIN" : funded ? PRIZE_LABEL : "Nothing")}</dd>
           </div>
           <div>
-            <dt className="text-muted">Organizer&apos;s advertised reward: not deposited, not verified</dt>
-            <dd className="mt-1 text-base font-semibold">{giveaway.prizeDescription}</dd>
+            <dt className="text-muted">{t("Organizer's advertised reward: not deposited, not verified")}</dt>
+            <dd dir="auto" className="mt-1 text-base font-semibold">{giveaway.prizeDescription}</dd>
           </div>
           <div>
-            <dt className="text-muted">{open ? "Closes" : "Closed"}</dt>
+            <dt className="text-muted">{t(open ? "Closes" : "Closed")}</dt>
             <dd className="mt-1"><LocalTime iso={giveaway.closesAt} /></dd>
           </div>
           {giveaway.description && (
             <div>
-              <dt className="text-muted">Details</dt>
-              <dd className="mt-1 whitespace-pre-line">{giveaway.description}</dd>
+              <dt className="text-muted">{t("Details")}</dt>
+              <dd dir="auto" className="mt-1 whitespace-pre-line">{giveaway.description}</dd>
             </div>
           )}
         </dl>
 
         <div className="mt-6">
-          {error && <p role="alert" className="mb-3 text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="mb-3 text-sm text-red-400">{t(error)}</p>}
           {who === "owner" ? (
             <>
-              <ButtonLink href={`/dashboard/${giveaway.id}`} variant="outline">View participants</ButtonLink>
+              <ButtonLink href={`/dashboard/${giveaway.id}`} variant="outline">{t("View participants")}</ButtonLink>
               {!funded && (!closed || giveaway.legacy) && (
-                <ChainStep action={lockPrizeAction} giveawayId={giveaway.id} label={`Lock ${PRIZE_LABEL}`} hint={giveaway.legacy ? "Adds a PRESSWIN test reward so this campaign can be drawn." : "Entries open once the prize is locked. PRESSWIN's test wallet funds it."} />
+                <ChainStep action={lockPrizeAction} giveawayId={giveaway.id} label={t("Lock {prize}", { prize: t(PRIZE_LABEL) })} hint={t(giveaway.legacy ? "Adds a PRESSWIN test reward so this campaign can be drawn." : "Entries open once the prize is locked. PRESSWIN's test wallet funds it.")} />
               )}
               {funded && closed && !drawn && !returned && !(refundable && onChain?.status === "Funded") && (
                 <ChainStep
                   action={advanceDrawAction}
                   giveawayId={giveaway.id}
-                  label={giveaway.status === "frozen" ? "Draw the winner" : "Freeze entries"}
-                  hint={giveaway.status === "frozen" ? "Wait two minutes after freezing." : "Closes the entry list and picks a future random number."}
+                  label={t(giveaway.status === "frozen" ? "Draw the winner" : "Freeze entries")}
+                  hint={t(giveaway.status === "frozen" ? "Wait two minutes after freezing." : "Closes the entry list and picks a future random number.")}
                 />
               )}
               {refundable && (
-                <ChainStep action={refundPrizeAction} giveawayId={giveaway.id} label="Return the reward" hint="The deadline has passed. It goes back to PRESSWIN's recovery wallet." />
+                <ChainStep action={refundPrizeAction} giveawayId={giveaway.id} label={t("Return the reward")} hint={t("The deadline has passed. It goes back to PRESSWIN's recovery wallet.")} />
               )}
             </>
           ) : winner && giveaway.status === "drawn" && !claimExpired && !returned ? (
             <ClaimPrize giveawayId={giveaway.id} prize={PRIZE_LABEL} />
           ) : who === "entered" ? (
             <p role="status" className="font-semibold text-accent">
-              {winner ? (giveaway.status === "completed" ? "You won and claimed the prize." : "The claim window has closed.") : drawn ? "The draw is over. You did not win." : "You are entered."}
+              {t(winner ? (giveaway.status === "completed" ? "You won and claimed the prize." : "The claim window has closed.") : drawn ? "The draw is over. You did not win." : "You are entered.")}
             </p>
           ) : !enterable ? (
-            <p className="text-sm text-muted">Entries open once the prize is locked.</p>
+            <p className="text-sm text-muted">{t("Entries open once the prize is locked.")}</p>
           ) : !open ? (
-            <p className="text-sm text-muted">Entries are closed.</p>
+            <p className="text-sm text-muted">{t("Entries are closed.")}</p>
           ) : who === "anonymous" ? (
-            <ButtonLink href={`/login?next=/giveaway/${giveaway.id}`}>Log in with X to enter</ButtonLink>
+            <ButtonLink href={`/login?next=/giveaway/${giveaway.id}`}>{t("Log in with X to enter")}</ButtonLink>
           ) : (
             <form action={enterGiveaway}>
               <input type="hidden" name="giveawayId" value={giveaway.id} />
-              <button type="submit" className={buttonVariants()}>Enter campaign</button>
-              <p className="mt-3 text-xs text-muted">No wallet needed. The organizer will see your X name, handle and picture.</p>
+              <button type="submit" className={buttonVariants()}>{t("Enter campaign")}</button>
+              <p className="mt-3 text-xs text-muted">{t("No wallet needed. The organizer will see your X name, handle and picture.")}</p>
             </form>
           )}
         </div>
         {entryId && (
           <p className="mt-4 text-sm">
-            <span className="text-muted">Your entry ID. Save it to check you are in the draw:</span>
+            <span className="text-muted">{t("Your entry ID. Save it to check you are in the draw:")}</span>
             <span className="mt-1 block select-all break-all font-mono" data-testid="entry-id">{entryId}</span>
           </p>
         )}
         {!funded && giveaway.legacy && (
-          <p className="mt-6 text-sm">Published before PRESSWIN locked rewards. Nothing is held for this campaign.</p>
+          <p className="mt-6 text-sm">{t("Published before PRESSWIN locked rewards. Nothing is held for this campaign.")}</p>
         )}
         {funded && giveaway.legacy && (
-          <p className="mt-6 text-sm">The demo reward was locked after entries had opened.</p>
+          <p className="mt-6 text-sm">{t("The demo reward was locked after entries had opened.")}</p>
         )}
         {funded && (
           <p className="mt-6 text-sm">
-            <a className="underline" href={`/giveaway/${giveaway.id}/proof`}>Proof and verification</a>
+            <a className="underline" href={`/giveaway/${giveaway.id}/proof`}>{t("Proof and verification")}</a>
           </p>
         )}
         <p className="mt-6 text-xs text-muted">
-          Testnet demonstration. The reward is fixed at 10 test XLM, has no real value and is funded by PRESSWIN, not the organizer.
-          {` ${OPERATOR_LIMIT}`}
+          {t("Testnet demonstration. The reward is fixed at 10 test XLM, has no real value and is funded by PRESSWIN, not the organizer.")}
+          {` ${t(OPERATOR_LIMIT)}`}
         </p>
       </Card>
     </PageShell>

@@ -2,7 +2,9 @@
 
 import { useActionState } from "react";
 import type { ActionResult } from "@/app/giveaway/[id]/chain-actions";
+import { useT } from "@/components/i18n-provider";
 import { buttonVariants } from "@/components/ui/button";
+import type { Msg } from "@/lib/i18n";
 
 /** One organizer button that sends a Stellar transaction. */
 export function ChainStep({
@@ -16,15 +18,16 @@ export function ChainStep({
   label: string;
   hint: string;
 }) {
+  const t = useT();
   const [state, submit, pending] = useActionState(action, { error: null });
   return (
     <form action={submit} className="mt-4">
       <input type="hidden" name="giveawayId" value={giveawayId} />
       <button type="submit" disabled={pending} className={buttonVariants()}>
-        {pending ? "Waiting for Stellar…" : label}
+        {pending ? t("Waiting for Stellar…") : label}
       </button>
       <p className="mt-2 text-xs text-muted">{hint}</p>
-      {state.error && <p role="alert" className="mt-2 text-sm text-red-400">{state.error}</p>}
+      {state.error && <p role="alert" className="mt-2 text-sm text-red-400">{t(state.error as Msg)}</p>}
     </form>
   );
 }

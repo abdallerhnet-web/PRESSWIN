@@ -140,7 +140,9 @@ Staging fills in the first six itself. For your own hosted copy, see [DEVELOPMEN
 - Creators cannot fund prizes. PRESSWIN's test wallet funds every reward, so this is not community
   funding. A prize a creator describes is not deposited or verified.
 - The reward is fixed at 10 test XLM, one winner per campaign, no redraw.
-- No mainnet, no audit, no rate limiting, English only.
+- No mainnet, no audit, no rate limiting.
+- Translations into Hausa, Nigerian Pidgin, French, Simplified and Traditional Chinese and Arabic have **not
+  been checked by native speakers**. Terms and Privacy are in English only. English is the reference.
 
 **You still have to trust PRESSWIN**
 
@@ -150,7 +152,11 @@ Staging fills in the first six itself. For your own hosted copy, see [DEVELOPMEN
 The full list is in [SECURITY_LIMITATIONS.md](docs/SECURITY_LIMITATIONS.md).
 
 **Roadmap, none of it available yet:** community funding, stablecoins, rewards sent to X handles, gift cards,
-NFTs and collectibles, other eligible assets where the law allows, and more languages.
+NFTs and collectibles, other eligible assets where the law allows, and reviewed translations.
+
+**Countdown and languages:** open campaigns count down to their closing time (display only: the server,
+database and contract decide what is open). The interface is available in seven languages, with
+right-to-left layout for Arabic. Text written by users is never translated.
 
 **Public site:** https://presswin.vercel.app runs an earlier version with X login and entry but
 **without** the Stellar steps.

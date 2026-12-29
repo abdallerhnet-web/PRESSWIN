@@ -4,20 +4,24 @@ import { GiveawayCard } from "@/components/giveaway-card";
 import { PageShell } from "@/components/page-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { listGiveaways } from "@/lib/giveaways";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Explore" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Participate") };
+}
 
 export default async function ExplorePage() {
+  const t = await getT();
   const giveaways = await listGiveaways();
   return (
-    <PageShell title="Participate" intro="Join open campaigns with your X account. No wallet needed to enter.">
+    <PageShell title={t("Participate")} intro={t("Join open campaigns with your X account. No wallet needed to enter.")}>
       {giveaways === null ? (
-        <EmptyState title="Could not load campaigns" body="Try again shortly." />
+        <EmptyState title={t("Could not load campaigns")} body={t("Try again shortly.")} />
       ) : giveaways.length === 0 ? (
         <EmptyState
-          title="No campaigns yet"
-          body="Be the first to publish one."
-          action={<ButtonLink href="/create" variant="outline">Create a reward campaign</ButtonLink>}
+          title={t("No campaigns yet")}
+          body={t("Be the first to publish one.")}
+          action={<ButtonLink href="/create" variant="outline">{t("Create a reward campaign")}</ButtonLink>}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

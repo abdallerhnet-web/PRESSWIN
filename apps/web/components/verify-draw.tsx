@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/components/i18n-provider";
 import { buttonVariants } from "@/components/ui/button";
+import type { Msg } from "@/lib/i18n";
 
 interface Props {
   giveawayId: string;
@@ -11,15 +13,16 @@ interface Props {
   entries: string[];
 }
 
-type Check = { label: string; ok: boolean };
+type Check = { label: Msg; n?: number; ok: boolean };
 
 /**
  * Reads the campaign straight from Stellar and the random number straight from
  * drand, then recomputes the result in this browser.
  */
 export function VerifyDraw({ giveawayId, contractId, campaignId, rules, entries }: Props) {
+  const t = useT();
   const [checks, setChecks] = useState<Check[] | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Msg | null>(null);
   const [busy, setBusy] = useState(false);
 
   const run = async () => {
@@ -70,9 +73,9 @@ export function VerifyDraw({ giveawayId, contractId, campaignId, rules, entries 
 
       setChecks([
         { label: "Rules match the hash locked before entries", ok: hex(await verify.sha256(text(rules))) === hex(new Uint8Array(c.rules_hash as Uint8Array)) },
-        { label: `Entry list (${count}) matches the frozen hash`, ok: entries.length === count && entryHash === snapshot },
-        { label: `Random number matches drand round ${Number(c.round)}`, ok: verify.sameSignature(bytes(published.signature), signature) },
-        { label: `Recomputed winner is entry #${index + 1}, as on Stellar`, ok: index === Number(c.winner_index) },
+        { label: "Entry list ({n}) matches the frozen hash", n: count, ok: entries.length === count && entryHash === snapshot },
+        { label: "Random number matches drand round {n}", n: Number(c.round), ok: verify.sameSignature(bytes(published.signature), signature) },
+        { label: "Recomputed winner is entry #{n}, as on Stellar", n: index + 1, ok: index === Number(c.winner_index) },
       ]);
     } catch {
       setMessage("Could not reach Stellar or drand. Try again.");
@@ -84,21 +87,20 @@ export function VerifyDraw({ giveawayId, contractId, campaignId, rules, entries 
   return (
     <div>
       <button type="button" className={buttonVariants()} disabled={busy} onClick={run}>
-        {busy ? "Checking…" : "Verify this draw"}
+        {t(busy ? "Checking…" : "Verify this draw")}
       </button>
-      {message && <p role="status" className="mt-3 text-sm">{message}</p>}
+      {message && <p role="status" className="mt-3 text-sm">{t(message)}</p>}
       {checks && (
         <ul role="status" className="mt-4 space-y-2 text-sm">
           {checks.map((check) => (
             <li key={check.label} className={check.ok ? "text-accent" : "text-red-400"}>
-              {`${check.ok ? "✓" : "✗ Failed:"} ${check.label}`}
+              {`${check.ok ? "✓" : `✗ ${t("Failed:")}`} ${t(check.label, { n: check.n ?? "" })}`}
             </li>
           ))}
         </ul>
       )}
       <p className="mt-3 text-xs text-muted">
-        These checks run in your browser, with code served by PRESSWIN. The drand signature itself was verified on-chain by the
-        contract in the draw transaction. PRESSWIN builds the entry list; this cannot show that it was complete.
+        {t("These checks run in your browser, with code served by PRESSWIN. The drand signature itself was verified on-chain by the contract in the draw transaction. PRESSWIN builds the entry list; this cannot show that it was complete.")}
       </p>
     </div>
   );

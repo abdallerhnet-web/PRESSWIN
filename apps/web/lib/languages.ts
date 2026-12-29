@@ -1,4 +1,12 @@
-/** A language is listed as available only when the whole interface is translated into it. */
-export const LANGUAGES = [{ code: "en", name: "English" }] as const;
+import type { Locale } from "@/lib/i18n";
 
-export const DEFAULT_LANGUAGE = LANGUAGES[0];
+/** Each language is listed under its own name. */
+export const LANGUAGES: readonly { code: Locale; name: string }[] = [
+  { code: "en", name: "English" },
+  { code: "ha", name: "Hausa" },
+  { code: "pcm", name: "Naijá (Pidgin)" },
+  { code: "fr", name: "Français" },
+  { code: "zh-CN", name: "简体中文" },
+  { code: "zh-TW", name: "繁體中文" },
+  { code: "ar", name: "العربية" },
+];

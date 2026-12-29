@@ -6,35 +6,39 @@ import { SetupNotice } from "@/components/setup-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LOGIN_ERRORS, toLoginErrorRef } from "@/lib/auth-callback";
+import { getT } from "@/lib/i18n/server";
 import { safeNextPath } from "@/lib/auth-redirect";
 import { readSupabaseEnv } from "@/lib/supabase/env";
 
-export const metadata: Metadata = { title: "Log in" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Log in") };
+}
 
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
+  const t = await getT();
   const { next, error } = await searchParams;
   const ref = error ? toLoginErrorRef(error) : null;
 
   return (
-    <PageShell title="Log in" intro="Use your X account. No password and no crypto wallet needed.">
+    <PageShell title={t("Log in")} intro={t("Use your X account. No password and no crypto wallet needed.")}>
       {readSupabaseEnv() ? (
         <Card className="max-w-md">
           <form action={loginWithX} className="flex flex-col gap-4">
             <input type="hidden" name="next" value={safeNextPath(next)} />
             {ref && (
               <p role="alert" className="text-sm text-red-400">
-                X login did not finish. {LOGIN_ERRORS[ref]} (Ref: {ref})
+                {t("X login did not finish.")} {t(LOGIN_ERRORS[ref])} (Ref: {ref})
               </p>
             )}
-            <button type="submit" className={buttonVariants()}>Continue with X</button>
+            <button type="submit" className={buttonVariants()}>{t("Continue with X")}</button>
           </form>
           <p className="mt-4 text-sm text-muted">
-            By continuing you agree to the <Link href="/terms" className="text-accent underline">Terms</Link> and{" "}
-            <Link href="/privacy" className="text-accent underline">Privacy Policy</Link>.
+            {t("By continuing you agree to the")} <Link href="/terms" className="text-accent underline">{t("Terms")}</Link> {t("and")}{" "}
+            <Link href="/privacy" className="text-accent underline">{t("Privacy Policy")}</Link>
           </p>
         </Card>
       ) : (

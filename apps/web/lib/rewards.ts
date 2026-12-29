@@ -3,10 +3,12 @@
  * contract, the database and the payout code do not read it. Mark a reward
  * "live" only once it can be locked and claimed end to end.
  */
+import type { Msg } from "@/lib/i18n";
+
 export interface RewardType {
   id: string;
-  name: string;
-  note: string;
+  name: Msg;
+  note: Msg;
   status: "live" | "planned";
 }
 

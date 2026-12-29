@@ -1,6 +1,8 @@
 import { BRAND } from "@presswin/shared";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { LanguageSelect } from "@/components/language-select";
+import { getT } from "@/lib/i18n/server";
 import { readSupabaseEnv } from "@/lib/supabase/env";
 
 const LINKS = [
@@ -19,18 +21,22 @@ async function looksSignedIn(): Promise<boolean> {
 
 export async function SiteHeader() {
   const signedIn = await looksSignedIn();
+  const t = await getT();
   const links = LINKS.filter((link) => !(signedIn && link.href === "/login"));
   return (
     <header className="border-b border-border">
       <div className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link href="/" className="flex min-h-11 items-center gap-2 font-bold tracking-tight">
-          <span aria-hidden className="size-3 rounded-full bg-accent" />
-          {BRAND.name}
-        </Link>
-        <nav aria-label="Main" className="-mx-2 flex flex-wrap text-sm text-muted">
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/" className="flex min-h-11 items-center gap-2 font-bold tracking-tight">
+            <span aria-hidden className="size-3 rounded-full bg-accent" />
+            {BRAND.name}
+          </Link>
+          <LanguageSelect />
+        </div>
+        <nav aria-label={t("Main")} className="-mx-2 flex flex-wrap text-sm text-muted">
           {links.map((link) => (
             <Link key={link.href} href={link.href} className="flex min-h-11 shrink-0 items-center px-2 hover:text-foreground sm:px-3">
-              {link.label}
+              {t(link.label)}
             </Link>
           ))}
         </nav>
