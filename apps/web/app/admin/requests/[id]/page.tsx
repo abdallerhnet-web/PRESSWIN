@@ -145,7 +145,7 @@ export default async function AdminRequestPage({ params }: { params: Promise<{ i
                 <Info label="Payment" value={paid ? `${paid.amount} ${paid.currency} via ${paid.method}, ${paid.reference}, ${paid.paid_at}` : ""} />
               </dl>
               {task.testing_evidence.map((e: { path: string }, i: number) => (
-                <a key={e.path} href={url(e.path)} target="_blank" rel="noreferrer" className="mr-3 underline">File {i + 1}</a>
+                <a key={e.path} href={url(e.path) ?? undefined} target="_blank" rel="noreferrer" className="mr-3 underline">File {i + 1}</a>
               ))}
               {REVIEW[task.status] && (
                 <ActionForm fields={{ op: "admin_review", id: task.id }} label="Save decision">
