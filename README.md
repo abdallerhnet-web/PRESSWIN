@@ -50,9 +50,9 @@ flowchart LR
 | --- | --- | --- |
 | Create | The creator publishes a giveaway | Database |
 | Fund | 10 test XLM is locked with a hash of the rules | Contract |
-| Enter | One entry per X account, only after funding | Database |
+| Enter | One entry per X account, only after funding (except campaigns published before reward locking existed) | Database |
 | Freeze | A hash of the entry list and a future drand round are recorded | Contract |
-| Draw | The drand signature is verified and decides the winner | Contract |
+| Draw | The organizer starts it; the drand signature is verified and decides the winner | Contract |
 | Claim | The winner signs with their own wallet; PRESSWIN approves that wallet | Contract |
 | Return | An unfrozen, undrawn or unclaimed reward can go back to a fixed recovery address | Contract |
 

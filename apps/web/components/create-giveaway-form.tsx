@@ -11,7 +11,7 @@ const EMPTY: CreateState = {
   values: { title: "", description: "", prize: "", prizeType: "other", closesAt: "", tzOffset: "" },
 };
 
-const field = "mt-1 w-full rounded-xl border border-border bg-background px-4 py-3 text-base text-foreground";
+const field = "mt-1 w-full rounded-xl border border-muted/60 bg-background px-4 py-3 text-base text-foreground";
 
 export function CreateGiveawayForm() {
   const t = useT();

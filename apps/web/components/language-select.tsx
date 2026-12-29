@@ -14,7 +14,7 @@ export function LanguageSelect() {
       <select
         aria-label={t("Language")}
         data-testid="language"
-        className="min-h-11 rounded-xl border border-border bg-background px-3 text-foreground"
+        className="min-h-11 rounded-xl border border-muted/60 bg-background px-3 text-foreground"
         value={locale}
         onChange={(e) => {
           document.cookie = `${LANGUAGE_COOKIE}=${toLocale(e.target.value)}; path=/; max-age=31536000; samesite=lax`;

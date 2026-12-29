@@ -11,13 +11,18 @@ export async function GiveawayCard({ giveaway }: { giveaway: ListedGiveaway }) {
   const t = await getT();
   const funded = giveaway.campaignId !== null;
   const open = (funded || giveaway.legacy) && isAcceptingEntries(giveaway);
+  const drawn = giveaway.status === "drawn" || giveaway.status === "completed";
+  const reward = !funded ? "No reward locked"
+    : giveaway.status === "completed" ? "10 test XLM demo reward, paid to the winner"
+    : open ? "10 test XLM locked on Stellar, funded by PRESSWIN"
+    : "10 test XLM demo reward, funded by PRESSWIN";
   return (
     <Link href={`/giveaway/${encodeURIComponent(giveaway.id)}`}>
       <Card className="h-full break-words hover:border-accent/50">
-        <Badge>{t(open ? "Open" : "Closed")}</Badge>
+        <Badge>{t(open ? "Open" : drawn ? "Drawn" : "Closed")}</Badge>
         <h2 dir="auto" className="mt-4 text-lg font-semibold">{giveaway.title}</h2>
-        <p className="mt-2 text-sm font-semibold">{t(funded ? "10 test XLM demo reward, funded by PRESSWIN" : "No reward locked")}</p>
-        <p className="mt-2 line-clamp-2 text-sm text-muted">{t("Organizer advertises (not escrowed): {prize}", { prize: giveaway.prizeDescription })}</p>
+        <p className="mt-2 text-sm font-semibold">{t(reward)}</p>
+        <p className="mt-2 line-clamp-2 text-sm text-muted">{t("Organizer advertises (not deposited, not verified): {prize}", { prize: giveaway.prizeDescription })}</p>
         <p className="mt-4 text-xs text-muted">
           {t(open ? "Closes" : "Closed")}{" "}
           <LocalTime iso={giveaway.closesAt} />

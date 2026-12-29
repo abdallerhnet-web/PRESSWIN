@@ -11,6 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const LIMITS = [
   OPERATOR_LIMIT,
+  "The organizer starts the draw. If they do not, nobody is paid and the reward returns to PRESSWIN.",
   "This runs on Stellar testnet and is not audited. Nothing here has real value.",
   "Only PRESSWIN's test reward is locked. Rewards an organizer advertises are not deposited or verified.",
   "The draw is not trustless. PRESSWIN and the organizer decide which entries are eligible before the list is frozen.",

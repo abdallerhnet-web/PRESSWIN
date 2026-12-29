@@ -69,3 +69,18 @@ Not built for the hackathon: it changes the entry step, the snapshot and the con
 The contract enforces three active locks per organizer id, but the operator chooses the id, and
 one person can register several X accounts. It limits accidental or app-level overuse of the
 demo wallet, not a stolen operator key. See [SMART_CONTRACT.md](SMART_CONTRACT.md).
+
+## SL-3: only the organizer can freeze and draw in the app
+
+**Status:** open. The app asks the contract to freeze and draw only when the organizer presses
+the button, and that is also the only place the drawn result is saved for the winner's claim
+screen. If the organizer never does it, no winner is paid and the reward can only return to
+PRESSWIN's recovery address (7 days after closing if never frozen, 30 days after freezing if
+never drawn). Calling the contract's finalize step directly does not give the winner a claim
+screen. Participants are told this on the campaign page.
+
+## Rewards are locked only for published, open campaigns
+
+The server refuses to lock a draft or cancelled campaign, because a draft's terms can still be
+edited. This check is in the app's server code, not in the database or the contract.
+

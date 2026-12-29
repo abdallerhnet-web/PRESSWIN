@@ -5,7 +5,7 @@ import { readSupabaseEnv } from "../lib/supabase/env";
 
 test("redirects stay on this site", () => {
   assert.equal(safeNextPath("/explore"), "/explore");
-  for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", null]) {
+  for (const bad of ["/\t/evil.com", "/\n/evil.com", "/\r/evil.com", "https://evil.example", "//evil.example", "/\\evil.example", null]) {
     assert.equal(safeNextPath(bad), "/dashboard");
   }
 });

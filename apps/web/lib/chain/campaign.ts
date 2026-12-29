@@ -27,6 +27,8 @@ function fail(error: { message: string } | null) {
 
 export async function lockPrize(c: Chain, g: ListedGiveaway): Promise<void> {
   if (g.campaignId) return;
+  // A draft can still be edited and a cancelled campaign is over: neither may hold a reward.
+  if (g.status !== "open") throw new UserError("Only a published, open campaign can be locked.");
   const entryEnd = Math.floor(Date.parse(g.closesAt) / 1000);
   // A giveaway from before funding was required may be locked after it closed.
   // The contract needs a future time, so it gets one just ahead.

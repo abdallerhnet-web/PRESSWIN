@@ -23,6 +23,16 @@ export default async function CreatePage() {
       <Card className="max-w-lg">
         <CreateGiveawayForm />
       </Card>
+      <Card className="mt-6 max-w-lg text-sm">
+        <h2 className="font-semibold">{t("What happens next")}</h2>
+        <ol className="mt-2 list-decimal space-y-1 ps-5 text-muted">
+          <li>{t("Publish. Your campaign gets its own page.")}</li>
+          <li>{t("Lock the reward on that page. Entries open only then.")}</li>
+          <li>{t("People enter with X until the closing time.")}</li>
+          <li>{t("Within 7 days of closing, freeze the entry list. Wait two minutes, then draw the winner.")}</li>
+          <li>{t("The winner claims within 7 days. Anyone can verify the draw on the proof page.")}</li>
+        </ol>
+      </Card>
     </PageShell>
   );
 }

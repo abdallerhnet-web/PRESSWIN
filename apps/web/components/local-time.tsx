@@ -9,7 +9,7 @@ export function LocalTime({ iso }: { iso: string }) {
   const locale = useLocale();
   const [text, setText] = useState(() => `${new Date(iso).toISOString().slice(0, 16).replace("T", " ")} UTC`);
   useEffect(() => {
-    setText(new Date(iso).toLocaleString(dateLocale(locale), { dateStyle: "medium", timeStyle: "short" }));
+    setText(new Date(iso).toLocaleString(dateLocale(locale), { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
   }, [iso, locale]);
   return <time dateTime={iso}>{text}</time>;
 }

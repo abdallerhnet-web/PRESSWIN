@@ -72,7 +72,7 @@ export function VerifyDraw({ giveawayId, contractId, campaignId, rules, entries 
       });
 
       setChecks([
-        { label: "Rules match the hash locked before entries", ok: hex(await verify.sha256(text(rules))) === hex(new Uint8Array(c.rules_hash as Uint8Array)) },
+        { label: "Rules match the hash locked on Stellar", ok: hex(await verify.sha256(text(rules))) === hex(new Uint8Array(c.rules_hash as Uint8Array)) },
         { label: "Entry list ({n}) matches the frozen hash", n: count, ok: entries.length === count && entryHash === snapshot },
         { label: "Random number matches drand round {n}", n: Number(c.round), ok: verify.sameSignature(bytes(published.signature), signature) },
         { label: "Recomputed winner is entry #{n}, as on Stellar", n: index + 1, ok: index === Number(c.winner_index) },

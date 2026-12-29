@@ -21,12 +21,16 @@ export const viewport: Viewport = { themeColor: "#0a0b0a", colorScheme: "dark" }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
+  const t = await getT();
   return (
     <html lang={locale} dir={dirOf(locale)}>
       <body className="flex min-h-dvh flex-col font-sans">
         <I18nProvider locale={locale}>
+          <a href="#content" className="sr-only rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-10">
+            {t("Skip to content")}
+          </a>
           <SiteHeader />
-          <main className="flex-1">{children}</main>
+          <main id="content" className="flex-1">{children}</main>
           <SiteFooter />
         </I18nProvider>
       </body>

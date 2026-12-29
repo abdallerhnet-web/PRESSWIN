@@ -104,7 +104,7 @@ export default async function GiveawayPage({
         {enterable && giveaway.status === "open" && <Countdown closesAt={giveaway.closesAt} serverNow={Date.now()} />}
         <dl className="mt-4 space-y-4 text-sm">
           <div>
-            <dt className="text-muted">{t("PRESSWIN-funded testnet demo reward, locked on Stellar")}</dt>
+            <dt className="text-muted">{t(giveaway.status === "completed" ? "PRESSWIN-funded testnet demo reward, paid to the winner" : "PRESSWIN-funded testnet demo reward, locked on Stellar")}</dt>
             <dd className="mt-1 text-base font-semibold">{t(returned ? "Returned to PRESSWIN" : funded ? PRIZE_LABEL : "Nothing")}</dd>
           </div>
           <div>
@@ -128,7 +128,7 @@ export default async function GiveawayPage({
           {who === "owner" ? (
             <>
               <ButtonLink href={`/dashboard/${giveaway.id}`} variant="outline">{t("View participants")}</ButtonLink>
-              {!funded && (!closed || giveaway.legacy) && (
+              {!funded && giveaway.status === "open" && (!closed || giveaway.legacy) && (
                 <ChainStep action={lockPrizeAction} giveawayId={giveaway.id} label={t("Lock {prize}", { prize: t(PRIZE_LABEL) })} hint={t(giveaway.legacy ? "Adds a PRESSWIN test reward so this campaign can be drawn." : "Entries open once the prize is locked. PRESSWIN's test wallet funds it.")} />
               )}
               {funded && closed && !drawn && !returned && !(refundable && onChain?.status === "Funded") && (
@@ -148,6 +148,9 @@ export default async function GiveawayPage({
           ) : who === "entered" ? (
             <p role="status" className="font-semibold text-accent">
               {t(winner ? (giveaway.status === "completed" ? "You won and claimed the prize." : "The claim window has closed.") : drawn ? "The draw is over. You did not win." : "You are entered.")}
+              {closed && !drawn && funded && !returned && (
+                <span className="mt-2 block text-sm font-normal text-muted">{t("Waiting for the organizer to freeze the list and draw the winner. If that never happens, the reward returns to PRESSWIN.")}</span>
+              )}
             </p>
           ) : !enterable ? (
             <p className="text-sm text-muted">{t("Entries open once the prize is locked.")}</p>
@@ -163,6 +166,17 @@ export default async function GiveawayPage({
             </form>
           )}
         </div>
+        {enterable && !drawn && !returned && (
+          <div className="mt-6 text-sm">
+            <h2 className="font-semibold">{t("How this campaign works")}</h2>
+            <ol className="mt-2 list-decimal space-y-1 ps-5 text-muted">
+              <li>{t("One entry per X account. No crypto wallet is needed to enter.")}</li>
+              <li>{t("After closing, the organizer freezes the entry list and draws one winner using a public random number.")}</li>
+              <li>{t("The winner claims within 7 days with their own Stellar wallet.")}</li>
+              <li>{t("Anyone can check the result on the proof page after the draw.")}</li>
+            </ol>
+          </div>
+        )}
         {entryId && (
           <p className="mt-4 text-sm">
             <span className="text-muted">{t("Your entry ID. Save it to check you are in the draw:")}</span>

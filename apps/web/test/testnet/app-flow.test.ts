@@ -14,6 +14,7 @@ import { test } from "node:test";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { MESSAGES } from "../../lib/i18n/messages";
 import { linkXIdentity } from "../../../../packages/database/test/support";
 
 function env(name: string): string {
@@ -60,6 +61,75 @@ async function person(browser: any, handle?: string, timezoneId = "UTC") {
   page.setDefaultTimeout(90_000);
   const open = (path: string) => page.goto(new URL(path, app).href, { waitUntil: "networkidle" });
   return { page, open, userId };
+}
+
+/**
+ * Every page in every language at phone and desktop width: right status and direction,
+ * nothing wider than the screen, no console or hydration errors, no interface text left
+ * in English, and no broken internal link.
+ */
+async function audit(visits: [Awaited<ReturnType<typeof person>>, string[]][]) {
+  const locales = ["en", "ha", "pcm", "fr", "zh-CN", "zh-TW", "ar"];
+  const catalogue = MESSAGES as unknown as Record<string, readonly string[]>;
+  const problems: string[] = [];
+  const links = new Set<string>();
+  let loads = 0;
+  for (const [who, routes] of visits) {
+    let where = "";
+    const onConsole = (m: any) => {
+      if (m.type() === "error" && !where.includes("/no-such-page")) problems.push(`${where}: console ${m.text().slice(0, 200)}`);
+    };
+    const onError = (e: Error) => problems.push(`${where}: script error ${e.message.slice(0, 200)}`);
+    who.page.on("console", onConsole);
+    who.page.on("pageerror", onError);
+    for (const [index, language] of locales.entries()) {
+      await who.page.context().addCookies([{ name: "presswin_lang", value: language, url: app }]);
+      for (const route of routes) {
+        where = `${language} ${route}`;
+        await who.page.setViewportSize({ width: 360, height: 800 });
+        const response = await who.open(route);
+        loads++;
+        const expected = route === "/no-such-page" ? 404 : 200;
+        if (response.status() !== expected) problems.push(`${where}: status ${response.status()}`);
+        const html = who.page.locator("html");
+        if ((await html.getAttribute("lang")) !== language) problems.push(`${where}: wrong lang`);
+        if ((await html.getAttribute("dir")) !== (language === "ar" ? "rtl" : "ltr")) problems.push(`${where}: wrong direction`);
+        for (const width of [360, 1280]) {
+          await who.page.setViewportSize({ width, height: 800 });
+          const extra = await who.page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth");
+          if (extra > 1) problems.push(`${where}: ${extra}px wider than a ${width}px screen`);
+        }
+        const texts: string[] = await who.page.evaluate(`(() => {
+          const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          while (walk.nextNode()) {
+            const node = walk.currentNode;
+            if (!node.parentElement.closest('[lang="en"], option, script, style, next-route-announcer')) out.push(node.textContent.trim());
+          }
+          return out.filter(Boolean);
+        })()`);
+        if (language !== "en") {
+          for (const text of texts) {
+            const translated = Object.hasOwn(catalogue, text) ? catalogue[text]![index - 1] : text;
+            if (translated !== text) problems.push(`${where}: left in English: ${text}`);
+          }
+        }
+        for (const href of await who.page.locator('a[href^="/"]').evaluateAll((all: any[]) => all.map((a) => a.getAttribute("href")))) {
+          links.add(href);
+        }
+      }
+    }
+    who.page.off("console", onConsole);
+    who.page.off("pageerror", onError);
+    await who.page.context().addCookies([{ name: "presswin_lang", value: "en", url: app }]);
+  }
+  const signedIn = visits[1]![0];
+  for (const href of links) {
+    const response = await signedIn.page.request.get(new URL(href, app).href);
+    if (response.status() >= 400) problems.push(`broken link ${href}: ${response.status()}`);
+  }
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(`AUDIT ${loads} page loads in 7 languages at 360 and 1280 px, ${links.size} links, ${problems.length} problems`);
+  assert.deepEqual(problems, []);
 }
 
 const sees = (page: any, text: string | RegExp) => page.getByText(text).first().waitFor();
@@ -255,10 +325,12 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
       console.log(`TX ${key} ${explorer}/tx/${final[key]}`);
     }
     // The limit: the claim freed the first slot, so three more locks fit and a fourth does not.
+    let openPath = "";
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
     for (let n = 1; n <= 4; n++) {
       const extra = await publish(`DEMO test limit ${n} ${run}`, tomorrow);
       const extraId = extra.split("/").pop()!;
+      openPath ||= extra;
       const locked = async () =>
         Boolean((await admin.from("giveaways").select("stellar_campaign_id").eq("id", extraId).single()).data!.stellar_campaign_id);
       if (n <= 3) {
@@ -288,6 +360,33 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
         await who.page.setViewportSize({ width: 390, height: 844 });
         await who.open(route);
         await shot(who.page, name);
+      }
+    }
+    await audit(
+      [
+        [visitor, ["/", "/explore", "/how-it-works", "/login", "/terms", "/privacy", openPath, path, `${path}/proof`, "/no-such-page"]],
+        [organizer, ["/create", "/dashboard", `/dashboard/${id}`, openPath]],
+        [loser, ["/dashboard", path]],
+      ],
+    );
+
+    // Keyboard: the skip link comes first, then the brand, then the language selector.
+    await visitor.open("/");
+    const focused = () => visitor.page.evaluate("document.activeElement.tagName + ' ' + document.activeElement.textContent.trim()");
+    await visitor.page.keyboard.press("Tab");
+    assert.match(await focused(), /^A Skip to content$/);
+    await visitor.page.keyboard.press("Tab");
+    await visitor.page.keyboard.press("Tab");
+    assert.match(await focused(), /^SELECT /);
+    console.log("KEYBOARD reaches the skip link and the language selector");
+
+    if (shots) {
+      const extra = [["hausa", "ha", 390, "/"], ["french", "fr", 390, openPath], ["desktop", "en", 1280, "/"], ["detail", "en", 1280, openPath]] as const;
+      for (const [name, language, width, route] of extra) {
+        await visitor.page.context().addCookies([{ name: "presswin_lang", value: language, url: app }]);
+        await visitor.page.setViewportSize({ width, height: 844 });
+        await visitor.open(route);
+        await shot(visitor.page, name);
       }
     }
     console.log("PASS app flow");
