@@ -51,7 +51,7 @@ TARGET USERS AND MARKET
 Creators, online communities and brands that run giveaways, and the people who enter them. We have not measured demand and do not claim users, partners or revenue.
 
 WHAT IS TESTED
-Automated tests run the app from publish to claim on testnet, verify the result independently and reject altered evidence. Real X login on the new version, a wallet extension or popup, and phones are not covered.
+Automated tests run the app from publish to claim on testnet, verify the result independently and reject altered evidence. They also open the main pages in all seven languages at phone and desktop width. Real X login on the new version, a wallet extension or popup, and phones are not covered.
 
 LIMITS
 Testnet only, not audited, not trustless. PRESSWIN builds the entry list and approves the winner's wallet, so the operator key could take an unclaimed reward. There is no rate limiting.
