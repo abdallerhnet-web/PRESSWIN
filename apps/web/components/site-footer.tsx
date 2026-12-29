@@ -8,7 +8,7 @@ export async function SiteFooter() {
     <footer className="border-t border-border">
       <div className="mx-auto max-w-6xl px-5 py-8 text-sm text-muted">
         <p className="font-semibold text-foreground">{BRAND.name}</p>
-        <p>{BRAND.tagline}</p>
+        <p><bdi dir="ltr">{BRAND.tagline}</bdi></p>
         <p className="mt-2">{t("In development, on Stellar testnet. Prizes are test XLM with no real value.")}</p>
         {locale !== "en" && (
           <p className="mt-2">{t("This translation has not been checked by a native speaker. The English version is the reference.")}</p>
