@@ -4,7 +4,7 @@ name: staging check
 on:
   push:
     branches: [task-005-draw]
-    paths: [".devcontainer/**", ".github/workflows/staging-check.yml", "scripts/staging*", "supabase/**"]
+    paths: [".devcontainer/**", "apps/web/**", ".github/workflows/staging-check.yml", "scripts/staging*", "supabase/**"]
 permissions:
   contents: read
 jobs:
