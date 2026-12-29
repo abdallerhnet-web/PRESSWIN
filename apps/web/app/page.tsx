@@ -7,16 +7,14 @@ import { getT } from "@/lib/i18n/server";
 
 const PATHS = [
   {
-    title: "Participate",
-    body: "Find a campaign and join with your X account. Save your entry ID, see the result and check it. Only winners need a Stellar wallet to claim.",
-    href: "/explore",
-    action: "Find campaigns",
+    title: "Explore & Win",
+    body: "Enter reward campaigns decided by a draw you can check, or test products and get paid for approved work. You log in with X.",
+    links: [["/explore", "Find campaigns"], ["/testing", "Testing opportunities"]],
   },
   {
-    title: "Create / Fund",
-    body: "For creators, communities and organizations. Publish a campaign, lock the test reward, close entries and draw. Funding with your own money is not available yet.",
-    href: "/create",
-    action: "Create a campaign",
+    title: "Create & Fund",
+    body: "Ask PRESSWIN to run a reward or testing campaign for you. We review it, quote a service fee, check the reward funding and publish it. Reward money is separate from our fee.",
+    links: [["/request?kind=reward", "Reward campaign"], ["/request?kind=testing", "Testing campaign"]],
   },
 ] as const;
 
@@ -39,9 +37,18 @@ export default async function HomePage() {
           <Card key={path.title} className="flex flex-col items-start">
             <h2 className="text-2xl font-bold tracking-tight">{t(path.title)}</h2>
             <p className="mt-2 flex-1 leading-7 text-muted">{t(path.body)}</p>
-            <ButtonLink href={path.href} className="mt-5">{t(path.action)}</ButtonLink>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {path.links.map(([href, label], i) => (
+                <ButtonLink key={href} href={href} variant={i ? "outline" : "primary"}>{t(label)}</ButtonLink>
+              ))}
+            </div>
           </Card>
         ))}
+      </section>
+
+      <section className="pb-16" aria-labelledby="supported">
+        <h2 id="supported" className="text-2xl font-bold tracking-tight">{t("What works today")}</h2>
+        <p className="mt-3 max-w-2xl leading-7 text-muted">{t("Reward draws run on Stellar testnet with test XLM that has no real value. Testing rewards are paid manually by PRESSWIN after it approves your work, and each payment is recorded with its reference.")}</p>
       </section>
 
       <section className="pb-16" aria-labelledby="flow">

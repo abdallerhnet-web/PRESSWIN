@@ -7,7 +7,8 @@ import { readSupabaseEnv } from "@/lib/supabase/env";
 
 const LINKS = [
   { href: "/explore", label: "Participate" },
-  { href: "/create", label: "Create / Fund" },
+  { href: "/testing", label: "Testing" },
+  { href: "/request", label: "Create / Fund" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/login", label: "Log in" },

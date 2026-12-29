@@ -48,6 +48,21 @@ entries, and also tests the rollback (`scripts/migration-upgrade.sh`).
 Run it in the SQL Editor as one selection, once. Production's migrations were applied by hand,
 so do not use `supabase db push`.
 
+## Second migration: `20261229090000_managed_campaigns.sql` (requests and testing campaigns)
+
+Adds tables, functions, a private `evidence` storage bucket and admin-only publishing. It changes
+and deletes no existing row. It needs no new server variable.
+
+- Run it in the SQL Editor after `20261226180000`, after the backup, as one selection, once.
+- **From then on only admins can publish or change a giveaway**, including ones already published.
+  The old app's publish form is refused for everyone else. Entering is not affected.
+- Right after it, add the first admin (the owner's profile ID, found in `public.profiles`):
+  `insert into public.admins (user_id) values ('<profile id>');`
+- Rollback: `scripts/rollback/20261229090000_down.sql` lets organizers publish again. It deletes
+  no data.
+
+There is no lint step: the repository has no linter configured.
+
 ## Backup (before the migration)
 Do not count on an automatic backup on the free plan. In the SQL Editor run this, export the
 result, and keep the file private. **Never commit it or paste it in chat: it holds user data.**

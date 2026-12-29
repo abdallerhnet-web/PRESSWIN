@@ -15,13 +15,18 @@ export default async function ExplorePage() {
   const giveaways = await listGiveaways();
   return (
     <PageShell title={t("Participate")} intro={t("Join open campaigns with your X account. No wallet needed to enter.")}>
+      <nav aria-label={t("Campaign type")} className="mb-6 flex flex-wrap gap-3">
+        <ButtonLink href="/explore" aria-current="page">{t("Reward campaigns")}</ButtonLink>
+        <ButtonLink href="/testing" variant="outline">{t("Testing opportunities")}</ButtonLink>
+      </nav>
+      <p className="mb-6 max-w-xl text-sm text-muted">{t("Reward campaigns pick winners by a draw. Testing opportunities pay for approved work.")}</p>
       {giveaways === null ? (
         <EmptyState title={t("Could not load campaigns")} body={t("Try again shortly.")} />
       ) : giveaways.length === 0 ? (
         <EmptyState
           title={t("No campaigns yet")}
           body={t("Be the first to publish one.")}
-          action={<ButtonLink href="/create" variant="outline">{t("Create a reward campaign")}</ButtonLink>}
+          action={<ButtonLink href="/request" variant="outline">{t("Request a campaign")}</ButtonLink>}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

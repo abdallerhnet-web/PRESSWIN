@@ -38,7 +38,7 @@ export async function createGiveaway(_previous: CreateState, form: FormData): Pr
   if (error || typeof data !== "string") {
     console.error(`[giveaways] create failed: ${error?.code}`);
     const message = error?.code === "42501"
-      ? "Log out, then continue with X to create a reward campaign."
+      ? "Only PRESSWIN can publish campaigns. Send a request instead."
       : "The campaign could not be published. Try again.";
     return { error: message, values };
   }

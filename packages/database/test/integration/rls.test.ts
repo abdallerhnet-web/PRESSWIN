@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { before, test } from "node:test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TABLE_COLUMNS } from "../../src/types";
-import { linkXIdentity } from "../support";
+import { linkXIdentity, makeAdmin } from "../support";
 
 const env = (name: string): string => {
   const value = process.env[name];
@@ -91,6 +91,8 @@ test("an account without X cannot become an organizer", async () => {
 });
 
 test("organizers manage only their own giveaways and drafts are private", async () => {
+  // Publishing is admin-only; a signed-in organizer alone is refused (see managed.test.ts).
+  makeAdmin(owner.id);
   const org = await owner.db.from("organizers").insert({ user_id: owner.id, display_name: "Org" }).select("id").single();
   assert.ifError(org.error);
   organizerId = org.data!.id;
@@ -195,6 +197,8 @@ const publish = (db: SupabaseClient, entry_end = window().entry_end) =>
   });
 
 test("create_giveaway is all or nothing and needs an X account", async () => {
+  assert.match((await publish(other.db)).error?.message ?? "", /row-level security/);
+  makeAdmin(other.id);
   assert.ok((await publish(anon)).error);
   assert.ok((await publish(noX.db)).error);
   assert.ok((await publish(other.db, new Date(Date.now() - 1000).toISOString())).error);

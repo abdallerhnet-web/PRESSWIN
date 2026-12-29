@@ -4,7 +4,7 @@ import { readSupabaseEnv } from "./env";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
-const PROTECTED = /^\/(dashboard|create)(\/|$)/;
+const PROTECTED = /^\/(dashboard|create|request|requests|admin)(\/|$)/;
 
 /** Refreshes the session cookie and keeps signed-out visitors off protected routes. */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {

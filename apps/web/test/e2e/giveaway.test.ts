@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { linkXIdentity } from "../../../../packages/database/test/support";
+import { linkXIdentity, makeAdmin } from "../../../../packages/database/test/support";
 
 const app = process.env.APP_URL ?? "http://localhost:3000";
 const unescape = (s: string) =>
@@ -12,6 +12,7 @@ const unescape = (s: string) =>
 
 function browser() {
   const jar = new Map<string, string>();
+  let userId = "";
   async function request(path: string, body?: FormData): Promise<Response> {
     const response = await fetch(new URL(path, app), {
       method: body ? "POST" : "GET",
@@ -57,8 +58,9 @@ function browser() {
     const { data, error } = await supabase.auth.signUp({ email: `${handle}@example.com`, password: "correct-horse-battery" });
     assert.ifError(error);
     linkXIdentity(data.user!.id, `${handle}_id`, handle, `Name ${handle}`);
+    userId = data.user!.id;
   }
-  return { request, page, submit, signIn };
+  return { request, page, submit, signIn, id: () => userId };
 }
 
 const location = (r: Response) => new URL(r.headers.get("location") ?? "", app).pathname;
@@ -68,6 +70,8 @@ test("publish, list, enter once, view participants", async () => {
   const [organizer, player, visitor] = [browser(), browser(), browser()];
   await organizer.signIn(`org_${run}`);
   await player.signIn(`ply_${run}`);
+  assert.equal(location(await player.request("/create")), "/request");
+  makeAdmin(organizer.id());
 
   assert.equal(location(await visitor.request("/create")), "/login");
   const created = await organizer.submit("/create", {

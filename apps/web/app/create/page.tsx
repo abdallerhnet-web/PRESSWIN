@@ -16,6 +16,8 @@ export default async function CreatePage() {
   const auth = await supabase?.auth.getUser();
   if (!auth?.data.user) redirect("/login?next=/create");
 
+  // Organizers cannot publish: PRESSWIN manages every campaign.
+  if ((await supabase!.rpc("is_admin")).data !== true) redirect("/request?kind=reward");
   const t = await getT();
 
   return (

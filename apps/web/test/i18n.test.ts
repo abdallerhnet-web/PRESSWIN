@@ -9,6 +9,7 @@ import { DRAW_STEPS } from "@/lib/fairness";
 import { dirOf, LOCALES, toLocale, translate } from "@/lib/i18n";
 import { MESSAGES } from "@/lib/i18n/messages";
 import { LANGUAGES } from "@/lib/languages";
+import { CATEGORIES, REQUEST_STATUS, TASK_STATUS, USER_ERRORS } from "@/lib/managed";
 import { REWARD_TYPES } from "@/lib/rewards";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -32,11 +33,15 @@ test("every message has all six translations with the same placeholders", () => 
 test("every message the interface and server actions can show is in the catalogue", () => {
   const shown = new Set<string>([
     OPERATOR_LIMIT,
+    ...Object.values(REQUEST_STATUS).flat(),
+    ...Object.values(TASK_STATUS).flat(),
+    ...Object.values(CATEGORIES),
+    ...USER_ERRORS,
     ...Object.values(LOGIN_ERRORS),
     ...DRAW_STEPS.flatMap((s) => [s.title, s.body]),
     ...REWARD_TYPES.flatMap((r) => [r.name, r.note]),
   ]);
-  const patterns = [/\bt\(\s*"((?:[^"\\]|\\.)*)"/g, /(?:UserError|fail|setError)\(\s*"((?:[^"\\]|\\.)*)"/g, /\berror: "((?:[^"\\]|\\.)*)"/g];
+  const patterns = [/\bt\(\s*"((?:[^"\\]|\\.)*)"/g, /(?:UserError|fail|setError|bad)\(\s*"((?:[^"\\]|\\.)*)"/g, /\berror: "((?:[^"\\]|\\.)*)"/g];
   for (const source of sources) {
     for (const pattern of patterns) for (const match of source.matchAll(pattern)) shown.add(match[1]!);
   }

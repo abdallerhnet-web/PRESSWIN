@@ -10,3 +10,11 @@ export function linkXIdentity(userId: string, xId: string, handle: string, name 
     `insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
      values ('${xId}', '${userId}', '${data}', 'x', now(), now(), now())`]);
 }
+
+/** Test-only. Admins are added by the database owner, never through the app. */
+export function makeAdmin(userId: string): void {
+  const url = process.env.DB_URL;
+  if (!url || !/@(127\.0\.0\.1|localhost):/.test(url)) throw new Error("DB_URL must point at a local database");
+  if (!/^[0-9a-f-]{36}$/.test(userId)) throw new Error("Unsafe test value");
+  execFileSync("psql", [url, "-v", "ON_ERROR_STOP=1", "-qc", `insert into public.admins (user_id) values ('${userId}') on conflict do nothing`]);
+}

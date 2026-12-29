@@ -15,7 +15,7 @@ import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { MESSAGES } from "../../lib/i18n/messages";
-import { linkXIdentity } from "../../../../packages/database/test/support";
+import { linkXIdentity, makeAdmin } from "../../../../packages/database/test/support";
 
 function env(name: string): string {
   const value = process.env[name];
@@ -162,6 +162,7 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
     const run = randomUUID().slice(0, 8);
     const organizer = await person(browser, `demo_creator_${run}`);
     const players = [await person(browser, `demo_one_${run}`), await person(browser, `demo_two_${run}`)];
+    makeAdmin(organizer.userId!);
     const visitor = await person(browser);
 
     // Publish through the real form. The field has minute precision.
@@ -367,8 +368,8 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
     }
     await audit(
       [
-        [visitor, ["/", "/explore", "/how-it-works", "/login", "/terms", "/privacy", openPath, path, `${path}/proof`, "/no-such-page"]],
-        [organizer, ["/create", "/dashboard", `/dashboard/${id}`, openPath]],
+        [visitor, ["/", "/explore", "/testing", "/how-it-works", "/login", "/terms", "/privacy", openPath, path, `${path}/proof`, "/no-such-page"]],
+        [organizer, ["/create", "/request", "/request?kind=testing", "/dashboard", `/dashboard/${id}`, openPath]],
         [loser, ["/dashboard", path]],
       ],
     );
