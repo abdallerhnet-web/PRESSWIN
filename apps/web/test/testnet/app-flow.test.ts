@@ -77,7 +77,10 @@ async function audit(visits: [Awaited<ReturnType<typeof person>>, string[]][]) {
   for (const [who, routes] of visits) {
     let where = "";
     const onConsole = (m: any) => {
-      if (m.type() === "error" && !where.includes("/no-such-page")) problems.push(`${where}: console ${m.text().slice(0, 200)}`);
+      // The test users' profile picture is a made-up address on X's image server.
+      const from: string = m.location().url ?? "";
+      if (from.startsWith("https://pbs.twimg.com/a.jpg")) return;
+      if (m.type() === "error" && !where.includes("/no-such-page")) problems.push(`${where}: console ${m.text().slice(0, 200)} ${from}`);
     };
     const onError = (e: Error) => problems.push(`${where}: script error ${e.message.slice(0, 200)}`);
     who.page.on("console", onConsole);
