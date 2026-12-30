@@ -40,8 +40,8 @@ export function Countdown({ closesAt, serverNow }: { closesAt: string; serverNow
           <p className="text-xs text-muted">{t("Closes in")}</p>
           <dl className="mt-1 grid max-w-xs grid-cols-4 gap-2 text-center">
             {UNITS.map((unit) => (
-              <div key={unit} className="flex flex-col-reverse rounded-lg border border-border px-1 py-2">
-                <dt className="text-[0.7rem] text-muted">{t(unit)}</dt>
+              <div key={unit} className="flex flex-col-reverse rounded-sm bg-foreground px-1 py-2 text-background">
+                <dt className="text-[0.7rem] opacity-80">{t(unit)}</dt>
                 <dd className="text-lg font-bold tabular-nums">{String(left[unit]).padStart(2, "0")}</dd>
               </div>
             ))}

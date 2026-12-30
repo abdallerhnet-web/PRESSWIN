@@ -4,12 +4,12 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex min-h-12 items-center justify-center rounded-full px-6 text-sm font-semibold transition-colors",
+  "inline-flex min-h-12 items-center justify-center rounded-md px-6 text-center text-sm font-bold uppercase tracking-wide transition-colors",
   {
     variants: {
       variant: {
         primary: "bg-accent text-accent-foreground hover:bg-accent/85",
-        outline: "border border-border text-foreground hover:bg-surface-raised",
+        outline: "border-2 border-foreground text-foreground hover:bg-surface-raised",
       },
     },
     defaultVariants: { variant: "primary" },

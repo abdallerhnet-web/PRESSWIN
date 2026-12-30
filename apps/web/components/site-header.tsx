@@ -25,11 +25,11 @@ export async function SiteHeader() {
   const t = await getT();
   const links = LINKS.filter((link) => !(signedIn && link.href === "/login"));
   return (
-    <header className="border-b border-border">
+    <header className="border-b-2 border-foreground">
       <div className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-between gap-4">
-          <Link href="/" className="flex min-h-11 items-center gap-2 font-bold tracking-tight">
-            <span aria-hidden className="size-3 rounded-full bg-accent" />
+          <Link href="/" className="flex min-h-11 items-center gap-2 text-xl font-black uppercase italic tracking-tight">
+            <span aria-hidden className="size-4 -rotate-12 bg-accent" />
             {BRAND.name}
           </Link>
           <LanguageSelect />

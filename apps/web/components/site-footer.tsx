@@ -5,7 +5,7 @@ import { getLocale, getT } from "@/lib/i18n/server";
 export async function SiteFooter() {
   const [locale, t] = [await getLocale(), await getT()];
   return (
-    <footer className="border-t border-border">
+    <footer className="border-t-2 border-foreground">
       <div className="mx-auto max-w-6xl px-5 py-8 text-sm text-muted">
         <p className="font-semibold text-foreground">{BRAND.name}</p>
         <p><bdi dir="ltr">{BRAND.tagline}</bdi></p>

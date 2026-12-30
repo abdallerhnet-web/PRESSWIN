@@ -1,21 +1,46 @@
 @import "tailwindcss";
 
+/* Kraft paper, printed ink and stamped red. */
 @theme {
-  --color-background: #0a0b0a;
-  --color-surface: #141614;
-  --color-surface-raised: #1b1e1b;
-  --color-border: #2a2e2a;
-  --color-foreground: #f4f6f2;
-  --color-muted: #a3aaa0;
-  --color-accent: #b6ff3b;
-  --color-accent-foreground: #0a0b0a;
+  --color-background: #e8d7b8;
+  --color-surface: #f7eedd;
+  --color-surface-raised: #efe1c4;
+  --color-border: #a88f69;
+  --color-foreground: #17120d;
+  --color-muted: #52422f;
+  --color-accent: #8f1612;
+  --color-accent-foreground: #fff6e6;
+  --color-red-400: #9b0f0f;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
-  background: var(--color-background);
+  background: var(--color-background) radial-gradient(ellipse at 50% 0, #f3e6cd, transparent 70%) no-repeat;
   color: var(--color-foreground);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Unlayered, so it wins over utility classes. */
+h1, h2 {
+  font-family: var(--font-display), Impact, "Arial Narrow", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+h1:lang(ar), h2:lang(ar), h1:lang(zh), h2:lang(zh) {
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.receipt {
+  border-top: 2px dashed var(--color-border);
+  border-bottom: 2px dashed var(--color-border);
+}
+.barcode {
+  height: 2.5rem;
+  background: repeating-linear-gradient(90deg, var(--color-foreground) 0 2px, transparent 2px 4px,
+    var(--color-foreground) 4px 8px, transparent 8px 9px, var(--color-foreground) 9px 10px, transparent 10px 14px);
 }
 
 :focus-visible {

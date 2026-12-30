@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Msg } from "@/lib/i18n";
 import { OPERATOR_LIMIT } from "@/lib/disclosure";
 
-const field = "mt-1 w-full rounded-lg border border-white/20 bg-transparent p-3 font-mono text-xs";
+const field = "mt-1 w-full rounded-lg border border-border bg-transparent p-3 font-mono text-xs";
 
 /** The winner proves they own a wallet by signing the claim with it. */
 export function ClaimPrize({ giveawayId, prize }: { giveawayId: string; prize: string }) {

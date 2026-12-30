@@ -1,8 +1,10 @@
 import { DrawSteps } from "@/components/draw-steps";
 import { RewardList } from "@/components/reward-list";
+import { Stamp } from "@/components/stamp";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DRAW_STEPS } from "@/lib/fairness";
 import { getT } from "@/lib/i18n/server";
 
 const PATHS = [
@@ -22,14 +24,37 @@ export default async function HomePage() {
   const t = await getT();
   return (
     <div className="mx-auto max-w-6xl px-5">
-      <section className="py-12 text-center sm:py-20">
-        <Badge>{t("Testnet MVP, built on Stellar")}</Badge>
-        <h1 dir="ltr" lang="en" className="mt-6 text-5xl font-extrabold leading-[1.05] tracking-tighter sm:text-7xl">
-          Press. Enter. <span className="text-accent">Win.</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-muted">
-          {t("We are building global infrastructure for community-funded rewards. Today you can run and join prize campaigns that anyone can check, with a test reward in XLM from PRESSWIN.")}
-        </p>
+      <section className="grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[1.3fr_1fr]">
+        <div className="relative">
+          <Badge>{t("Testnet MVP, built on Stellar")}</Badge>
+          <div className="relative">
+          <h1 dir="ltr" lang="en" className="mt-6 text-[clamp(4.5rem,24vw,11rem)] leading-[0.95] text-accent">
+            <span className="block">Press.</span>{" "}
+            <span className="block text-foreground">Enter.</span>{" "}
+            <span className="block">Win.</span>
+          </h1>
+          {/* Beside "Win.", the shortest line, so it covers no text. */}
+          <Stamp className="pointer-events-none absolute bottom-2 right-0 size-24 rotate-12 text-foreground/80 sm:size-36" />
+          </div>
+          <p className="mt-6 max-w-xl text-lg leading-8 text-muted">
+            {t("We are building global infrastructure for community-funded rewards. Today you can run and join prize campaigns that anyone can check, with a test reward in XLM from PRESSWIN.")}
+          </p>
+        </div>
+        <Card className="receipt rotate-1">
+          <p className="text-center text-lg font-black uppercase tracking-[0.3em]">
+            <bdi dir="ltr" lang="en">PRESSWIN</bdi>
+          </p>
+          <p className="mt-1 text-center text-xs font-bold uppercase">{t("How a draw works")}</p>
+          <ol className="mt-4 border-y-2 border-dashed border-border py-2 font-mono text-sm uppercase">
+            {DRAW_STEPS.map((step, i) => (
+              <li key={step.title} className="flex justify-between gap-4 py-1">
+                <span>{t(step.title)}</span>
+                <span aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+              </li>
+            ))}
+          </ol>
+          <div aria-hidden className="barcode mt-4" />
+        </Card>
       </section>
 
       <section className="grid gap-4 pb-16 sm:grid-cols-2" aria-label={t("Choose your path")}>
