@@ -24,8 +24,8 @@ export async function SiteHeader() {
   const signedIn = await looksSignedIn();
   const t = await getT();
   const links = LINKS.filter((link) => !(signedIn && link.href === "/login"));
+  // Stays on top. On phones the name row scrolls away and only the links stay.
   return (
-    {/* Stays on top. On phones the name row scrolls away and only the links stay. */}
     <header className="glass sticky -top-14 z-20 border-b border-foreground/20 sm:top-0">
       <div className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-between gap-4">
