@@ -1,7 +1,25 @@
 @import "tailwindcss";
 
 /* Kraft paper, printed ink and stamped red. */
+@theme inline {
+  /* Magic UI animations */
+  --animate-marquee: marquee var(--duration) linear infinite;
+  --animate-shimmer-slide: shimmer-slide 3s ease-in-out infinite alternate;
+  --animate-spin-around: spin-around 6s linear infinite;
+  --animate-shine: shine var(--duration) linear infinite;
+  @keyframes marquee { to { transform: translateX(calc(-100% - var(--gap))); } }
+  @keyframes shimmer-slide { to { transform: translate(calc(100cqw - 100%), 0); } }
+  @keyframes spin-around {
+    0% { transform: rotate(0); }
+    15%, 35% { transform: rotate(90deg); }
+    65%, 85% { transform: rotate(270deg); }
+    100% { transform: rotate(360deg); }
+  }
+  @keyframes shine { 50% { background-position: 100% 100%; } }
+}
+
 @theme {
+
   --color-background: #e8d7b8;
   --color-surface: #f7eedd;
   --color-surface-raised: #efe1c4;

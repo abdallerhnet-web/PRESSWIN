@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import { DrawSteps } from "@/components/draw-steps";
+import { Marquee } from "@/components/magic/marquee";
+import { ShineBorder } from "@/components/magic/shine-border";
 import { RewardList } from "@/components/reward-list";
 import { Stamp } from "@/components/stamp";
 import { Badge } from "@/components/ui/badge";
@@ -43,7 +45,8 @@ export default async function HomePage() {
             {t("We are building global infrastructure for community-funded rewards. Today you can run and join prize campaigns that anyone can check, with a test reward in XLM from PRESSWIN.")}
           </p>
         </div>
-        <Card className="rise receipt rotate-1" style={delay(360)}>
+        <Card className="rise receipt relative rotate-1" style={delay(360)}>
+          <ShineBorder borderWidth={3} duration={8} shineColor={["#8f1612", "#e0a458", "#8f1612"]} />
           <p className="text-center text-lg font-black uppercase tracking-[0.3em]">
             <bdi dir="ltr" lang="en">PRESSWIN</bdi>
           </p>
@@ -59,6 +62,18 @@ export default async function HomePage() {
           <div aria-hidden className="barcode mt-4" />
         </Card>
       </section>
+
+      {/* Decoration: the same steps are listed in the receipt above. */}
+      <div aria-hidden dir="ltr" className="-mx-5 mb-10 -rotate-1 bg-foreground text-background">
+        <Marquee pauseOnHover className="py-3 [--duration:24s] [--gap:2rem]">
+          {DRAW_STEPS.map((step) => (
+            <span key={step.title} className="flex items-center gap-8 whitespace-nowrap text-lg font-black uppercase">
+              <span dir="auto">{t(step.title)}</span>
+              <span className="text-[#e0a458]">★</span>
+            </span>
+          ))}
+        </Marquee>
+      </div>
 
       <section className="grid gap-4 pb-16 sm:grid-cols-2" aria-label={t("Choose your path")}>
         {PATHS.map((path) => (

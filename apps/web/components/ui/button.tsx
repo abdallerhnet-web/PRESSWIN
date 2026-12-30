@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import { Shimmer } from "@/components/magic/shimmer";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
@@ -18,6 +19,12 @@ export const buttonVariants = cva(
 
 type ButtonLinkProps = ComponentProps<typeof Link> & VariantProps<typeof buttonVariants>;
 
-export function ButtonLink({ className, variant, ...props }: ButtonLinkProps) {
-  return <Link className={cn(buttonVariants({ variant }), className)} {...props} />;
+export function ButtonLink({ className, variant, children, ...props }: ButtonLinkProps) {
+  const primary = (variant ?? "primary") === "primary";
+  return (
+    <Link className={cn(buttonVariants({ variant }), primary && "relative isolate overflow-hidden", className)} {...props}>
+      {primary && <Shimmer />}
+      {children}
+    </Link>
+  );
 }
