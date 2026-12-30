@@ -42,7 +42,10 @@ export function Countdown({ closesAt, serverNow }: { closesAt: string; serverNow
             {UNITS.map((unit) => (
               <div key={unit} className="flex flex-col-reverse rounded-sm bg-foreground px-1 py-2 text-background">
                 <dt className="text-[0.7rem] opacity-80">{t(unit)}</dt>
-                <dd className="text-lg font-bold tabular-nums">{String(left[unit]).padStart(2, "0")}</dd>
+                <dd className="overflow-hidden text-lg font-bold tabular-nums">
+                  {/* A new key on each change replays the roll. */}
+                  <span key={left[unit]} className="tick">{String(left[unit]).padStart(2, "0")}</span>
+                </dd>
               </div>
             ))}
           </dl>

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { DrawSteps } from "@/components/draw-steps";
 import { RewardList } from "@/components/reward-list";
 import { Stamp } from "@/components/stamp";
@@ -20,6 +21,8 @@ const PATHS = [
   },
 ] as const;
 
+const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
+
 export default async function HomePage() {
   const t = await getT();
   return (
@@ -29,25 +32,25 @@ export default async function HomePage() {
           <Badge>{t("Testnet MVP, built on Stellar")}</Badge>
           <div className="relative">
           <h1 dir="ltr" lang="en" className="mt-6 text-[clamp(4.5rem,24vw,11rem)] leading-[0.95] text-accent">
-            <span className="block">Press.</span>{" "}
-            <span className="block text-foreground">Enter.</span>{" "}
-            <span className="block">Win.</span>
+            <span className="rise block" style={delay(0)}>Press.</span>{" "}
+            <span className="rise block text-foreground" style={delay(90)}>Enter.</span>{" "}
+            <span className="rise block" style={delay(180)}>Win.</span>
           </h1>
           {/* Beside "Win.", the shortest line, so it covers no text. */}
-          <Stamp className="pointer-events-none absolute bottom-2 right-0 size-24 rotate-12 text-foreground/80 sm:size-36" />
+          <Stamp className="stamp-in pointer-events-none absolute bottom-2 right-0 size-24 rotate-12 text-foreground/80 sm:size-36" />
           </div>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-muted">
+          <p className="rise mt-6 max-w-xl text-lg leading-8 text-muted" style={delay(280)}>
             {t("We are building global infrastructure for community-funded rewards. Today you can run and join prize campaigns that anyone can check, with a test reward in XLM from PRESSWIN.")}
           </p>
         </div>
-        <Card className="receipt rotate-1">
+        <Card className="rise receipt rotate-1" style={delay(360)}>
           <p className="text-center text-lg font-black uppercase tracking-[0.3em]">
             <bdi dir="ltr" lang="en">PRESSWIN</bdi>
           </p>
           <p className="mt-1 text-center text-xs font-bold uppercase">{t("How a draw works")}</p>
           <ol className="mt-4 border-y-2 border-dashed border-border py-2 font-mono text-sm uppercase">
             {DRAW_STEPS.map((step, i) => (
-              <li key={step.title} className="flex justify-between gap-4 py-1">
+              <li key={step.title} className="rise flex justify-between gap-4 py-1" style={delay(520 + i * 70)}>
                 <span>{t(step.title)}</span>
                 <span aria-hidden>{String(i + 1).padStart(2, "0")}</span>
               </li>
