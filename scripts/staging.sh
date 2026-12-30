@@ -19,7 +19,7 @@ export STAGING_X_CLIENT_ID STAGING_X_CLIENT_SECRET
 if [[ -n "${CODESPACE_NAME:-}" ]]; then
   PUBLIC_URL="https://${CODESPACE_NAME}-8080.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 else
-  PUBLIC_URL="http://localhost:8080"
+  PUBLIC_URL="${PUBLIC_URL:-http://localhost:8080}"  # a tunnel address may be passed in
 fi
 export PUBLIC_URL
 
