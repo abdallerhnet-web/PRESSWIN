@@ -19,6 +19,8 @@ jobs:
           persist-credentials: false
       - run: rustup update stable && rustup default stable && rustup target add wasm32v1-none
       - uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
       - run: stellar contract build --locked --manifest-path contracts/presswin-core/Cargo.toml
       - name: Deploy
         run: |
