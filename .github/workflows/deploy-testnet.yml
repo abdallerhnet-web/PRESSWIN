@@ -22,6 +22,13 @@ jobs:
         with:
           version: 30.0.1
       - run: stellar contract build --locked --manifest-path contracts/presswin-core/Cargo.toml
+      - name: Fund new testnet accounts
+        run: |
+          set -euo pipefail
+          for KEY in $(head -n 2 contracts/testnet-operator.txt); do
+            curl -fsS -o /dev/null "https://horizon-testnet.stellar.org/accounts/$KEY" \
+              || curl -fsS -o /dev/null "https://friendbot.stellar.org/?addr=$KEY"
+          done
       - name: Deploy
         run: |
           set -euo pipefail
