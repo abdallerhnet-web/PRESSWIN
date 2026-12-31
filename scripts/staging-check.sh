@@ -26,3 +26,4 @@ fi
 echo "ok - no server secret in browser code"
 if [[ -n "${PLAYWRIGHT_DIR:-}" ]]; then node scripts/staging-login-check.cjs; fi
 echo "PASS staging check"
+if [[ "$PUBLIC_URL" == https://*.trycloudflare.com ]]; then bash scripts/tunnel-check.sh; fi
