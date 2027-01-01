@@ -128,6 +128,11 @@ export default async function GiveawayPage({
           {who === "owner" ? (
             <>
               <ButtonLink href={`/dashboard/${giveaway.id}`} variant="outline">{t("View participants")}</ButtonLink>
+              {!funded && !giveaway.legacy && giveaway.status === "open" && (
+                <span lang="en" dir="ltr" className="ms-2">
+                  <ButtonLink href={`/giveaway/${giveaway.id}/edit`} variant="outline">Edit campaign</ButtonLink>
+                </span>
+              )}
               {!funded && giveaway.status === "open" && (!closed || giveaway.legacy) && (
                 <ChainStep action={lockPrizeAction} giveawayId={giveaway.id} label={t("Lock {prize}", { prize: t(PRIZE_LABEL) })} hint={t(giveaway.legacy ? "Adds a PRESSWIN test reward so this campaign can be drawn." : "Entries open once the prize is locked. PRESSWIN's test wallet funds it.")} />
               )}

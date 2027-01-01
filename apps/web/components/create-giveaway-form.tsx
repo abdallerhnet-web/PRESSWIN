@@ -27,7 +27,7 @@ export function CreateGiveawayForm() {
         <input dir="auto" name="title" required minLength={3} maxLength={120} defaultValue={values.title} className={field} />
       </label>
       <label className="text-sm font-medium">
-        {t("Description and rules (optional)")}
+        {t("Description, rules and eligibility")}
         <textarea dir="auto" name="description" rows={4} maxLength={5000} defaultValue={values.description} className={field} />
       </label>
       <label className="text-sm font-medium">
@@ -51,7 +51,7 @@ export function CreateGiveawayForm() {
       </label>
       <input type="hidden" name="tzOffset" value={tzOffset || values.tzOffset} readOnly />
       <p className="text-xs text-muted">
-        {t("Entries open once you lock the 10 test XLM on the next screen. It comes from PRESSWIN's own test wallet. You cannot edit a campaign after publishing. Your name is shown on it.")}
+        {t("Entries open once you lock the 10 test XLM on the next screen. It comes from PRESSWIN's own test wallet. You cannot edit a campaign after the reward is locked. Your name is shown on it.")}
       </p>
       <button type="submit" disabled={pending} className={buttonVariants()}>
         {t(pending ? "Publishing..." : "Publish campaign")}

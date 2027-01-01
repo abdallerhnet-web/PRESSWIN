@@ -187,10 +187,20 @@ test("publish, lock, enter, freeze, draw, claim and verify", { timeout: 20 * 60_
     await sees(visitor.page, "Entries open once the prize is locked.");
     assert.equal(await visitor.page.getByRole("button", { name: "Lock 10 test XLM" }).count(), 0);
 
+    // Admin edit before the lock; everyone else is refused.
+    assert.equal((await players[0]!.page.request.get(new URL(`${path}/edit`, app).href)).status(), 404);
+    await organizer.open(`${path}/edit`);
+    await organizer.page.locator('textarea[name="description"]').fill("Rules: one entry each. Eligibility: anyone with X.");
+    await organizer.page.getByRole("button", { name: "Save changes" }).click();
+    await organizer.page.waitForURL(new RegExp(`${path}$`));
+    await sees(organizer.page, "Rules: one entry each.");
+
     // Lock.
     await step(organizer, path, /Lock 10 test XLM/, async () => Boolean((await giveaway()).stellar_campaign_id));
     const fundTx = (await record())!.fund_tx;
     assert.ok(fundTx);
+    // Locked rules cannot be edited.
+    assert.equal((await organizer.page.request.get(new URL(`${path}/edit`, app).href)).status(), 404);
 
     // A lock that reached Stellar but was only half recorded is finished, not paid twice.
     assert.ifError((await admin.from("giveaways").update({ stellar_campaign_id: null }).eq("id", id)).error);
