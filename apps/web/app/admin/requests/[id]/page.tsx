@@ -98,7 +98,7 @@ export default async function AdminRequestPage({ params }: { params: Promise<{ i
         )}
         {status === "awaiting_funding" && (
           <Card>
-            <ActionForm fields={{ op: "admin_funding", id }} label="Record verified funding">
+            <ActionForm fields={{ op: "admin_funding", id }} label="Record received funding">
               <Field label={`Amount received (${r.currency})`} name="amount" type="number" min="0.01" step="0.01" required />
               <Field label="Method" name="method" required />
               <Field label="Reference" name="reference" required minLength={3} />

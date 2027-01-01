@@ -56,7 +56,7 @@ export default async function TestingCampaignPage({ params }: { params: Promise<
             <Info label={t("Supported devices and operating systems")} value={c.devices} />
             <Info label={t("Geographic restrictions (optional)")} value={c.regions} />
             <Info label={t("Evidence required")} value={c.evidence_required} />
-            <Info label={t("Reward funding")} value={`${c.funded_amount} ${c.currency} (${t("Verified by PRESSWIN")})`} />
+            <Info label={t("Reward funding")} value={`${c.funded_amount} ${c.currency} (${t("Recorded by PRESSWIN, not verified on-chain")})`} />
             <Info label={t("Review and payment terms")} value={t("PRESSWIN reviews each submission. Approved work is paid manually outside this site, with a target of 24 hours after approval. This is not a guarantee. A payment shows as Paid only after PRESSWIN records its reference.")} />
           </dl>
         </Card>

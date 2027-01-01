@@ -46,7 +46,7 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
         <Card>
           <dl className="flex flex-col gap-3">
             <Info label={t("Service fee")} value={fee.data ? `${fee.data.amount} ${fee.data.currency} (${t(fee.data.status === "paid" ? "Paid" : "Quoted, not paid")})` : t("Not quoted yet")} />
-            <Info label={t("Reward funding")} value={funding.data ? `${funding.data.amount} ${funding.data.currency} (${t("Verified by PRESSWIN")})` : t("Proposed only, not funded")} />
+            <Info label={t("Reward funding")} value={funding.data ? `${funding.data.amount} ${funding.data.currency} (${t("Recorded by PRESSWIN, not verified on-chain")})` : t("Proposed only, not funded")} />
             {r.total_budget && <Info label={t("Maximum reward budget")} value={`${r.total_budget} ${r.currency}`} />}
             <Info label={t("Description")} value={r.description} />
             <Info label={t("Eligibility requirements")} value={r.eligibility} />

@@ -9,7 +9,7 @@ export const REQUEST_STATUS = {
   awaiting_service_fee: ["Awaiting service fee", "Pay the agreed fee as arranged with PRESSWIN. It is recorded here once confirmed."],
   preparing: ["Preparing campaign", "PRESSWIN is preparing your campaign."],
   awaiting_funding: ["Awaiting reward funding", "Provide the reward funding as arranged with PRESSWIN."],
-  funding_verified: ["Funding verified", "Check the final details and approve them."],
+  funding_verified: ["Funding recorded", "Check the final details and approve them."],
   ready_for_publication: ["Ready for publication", "PRESSWIN will publish your campaign."],
   published: ["Published", "Follow progress here."],
   rejected: ["Rejected", "This request is closed."],

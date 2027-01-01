@@ -86,6 +86,9 @@ test("publish, list, enter once, view participants", async () => {
   assert.ok(!(await visitor.page("/explore")).includes(`Journey ${run}`));
   assert.ok((await visitor.page(path)).includes("Entries open once the prize is locked."));
   assert.ok((await organizer.page(path)).includes("Lock 10 test XLM"));
+  const unfunded = await visitor.page(path);
+  assert.ok(unfunded.includes("No reward locked"));
+  assert.ok(!unfunded.includes("demo reward, locked on Stellar"));
   const admin = createClient(process.env.API_URL!, process.env.SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   // A giveaway from before Task 005 stays listed and open, and claims no locked reward.
   assert.ifError((await admin.from("giveaways").update({ legacy_unfunded: true }).eq("id", id)).error);
@@ -103,6 +106,10 @@ test("publish, list, enter once, view participants", async () => {
   assert.equal(location(await player.submit(path)), path);
   assert.ok((await player.page(path)).includes("You are entered."));
   assert.ok(!(await player.page(path)).includes("Enter campaign"));
+  // A second attempt says so once, not next to "You are entered."
+  const again = await player.page(`${path}?enter=duplicate`);
+  assert.ok(again.includes("You have already entered."));
+  assert.ok(!again.includes("You are entered."));
 
   const people = await organizer.page(`/dashboard/${id}`);
   assert.ok(people.includes(`@ply_${run}`));

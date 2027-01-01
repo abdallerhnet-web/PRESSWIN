@@ -27,7 +27,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export const maxDuration = 60;
 
 const ERRORS: Record<string, Msg> = {
-  duplicate: "You have already entered.",
   closed: "This campaign is not accepting entries.",
   own: "You cannot enter your own campaign.",
   nox: "Log out, then continue with X to enter.",
@@ -95,7 +94,9 @@ export default async function GiveawayPage({
   const returned = onChain?.status === "Refunded";
   const claimExpired = onChain?.status === "Finalized" && refundable;
   const winner = drawn && who === "entered" && (await hasWon(giveaway.id));
-  const error = enter && Object.hasOwn(ERRORS, enter) ? ERRORS[enter] : null;
+  // Someone already in the list gets one line about it, in the status below, not an error as well.
+  const duplicate = who === "entered" && enter === "duplicate";
+  const error = enter && enter !== "duplicate" && Object.hasOwn(ERRORS, enter) ? ERRORS[enter] : null;
 
   return (
     <PageShell title={giveaway.title} intro={t("By {name}", { name: giveaway.organizerName })}>
@@ -104,8 +105,8 @@ export default async function GiveawayPage({
         {enterable && giveaway.status === "open" && <Countdown closesAt={giveaway.closesAt} serverNow={Date.now()} />}
         <dl className="mt-4 space-y-4 text-sm">
           <div>
-            <dt className="text-muted">{t(giveaway.status === "completed" ? "PRESSWIN-funded testnet demo reward, paid to the winner" : "PRESSWIN-funded testnet demo reward, locked on Stellar")}</dt>
-            <dd className="mt-1 text-base font-semibold">{t(returned ? "Returned to PRESSWIN" : funded ? PRIZE_LABEL : "Nothing")}</dd>
+            <dt className="text-muted">{t(!funded || returned ? "Testnet demo reward" : giveaway.status === "completed" ? "PRESSWIN-funded testnet demo reward, paid to the winner" : "PRESSWIN-funded testnet demo reward, locked on Stellar")}</dt>
+            <dd className="mt-1 text-base font-semibold">{t(returned ? "Returned to PRESSWIN" : funded ? PRIZE_LABEL : "No reward locked")}</dd>
           </div>
           <div>
             <dt className="text-muted">{t("Organizer's advertised reward: not deposited, not verified")}</dt>
@@ -152,7 +153,7 @@ export default async function GiveawayPage({
             <ClaimPrize giveawayId={giveaway.id} prize={PRIZE_LABEL} />
           ) : who === "entered" ? (
             <p role="status" className="font-semibold text-accent">
-              {t(winner ? (giveaway.status === "completed" ? "You won and claimed the prize." : "The claim window has closed.") : drawn ? "The draw is over. You did not win." : "You are entered.")}
+              {t(winner ? (giveaway.status === "completed" ? "You won and claimed the prize." : "The claim window has closed.") : drawn ? "The draw is over. You did not win." : duplicate ? "You have already entered." : "You are entered.")}
               {closed && !drawn && funded && !returned && (
                 <span className="mt-2 block text-sm font-normal text-muted">{t("Waiting for the organizer to freeze the list and draw the winner. If that never happens, the reward returns to PRESSWIN.")}</span>
               )}
