@@ -13,10 +13,19 @@ export function chain() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!contractId || !operatorSecret || !serviceKey || !url) return null;
 
+  // A mistyped key (for example the public G key) must disable payments, not break pages.
+  let stellar: ReturnType<typeof campaignClient>;
+  try {
+    stellar = campaignClient({ contractId, operatorSecret });
+  } catch {
+    console.error("[stellar] not set up: check PRESSWIN_CONTRACT_ID and STELLAR_OPERATOR_SECRET_KEY");
+    return null;
+  }
+
   return {
     contractId,
     // Testnet only: the network is fixed inside the library, with no setting to change it.
-    stellar: campaignClient({ contractId, operatorSecret }),
+    stellar,
     /** Bypasses Row Level Security: check who is asking before using it. */
     db: createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }),
   };

@@ -1,8 +1,8 @@
 "use server";
 
+import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { chain } from "@/lib/chain/config";
 import { isUuid, parseGiveaway } from "@/lib/giveaway-input";
 import { editable } from "./editable";
 
@@ -12,8 +12,11 @@ export async function editCampaign(form: FormData): Promise<void> {
   const id = text("giveawayId");
   if (!isUuid(id)) redirect("/explore");
   const found = await editable(id);
-  const c = chain();
-  if (!found || !c) redirect(`/giveaway/${id}`);
+  // Editing does not depend on Stellar being set up.
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!found || !serviceKey || !url) redirect(`/giveaway/${id}`);
+  const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
   const parsed = parseGiveaway({
     title: text("title"),
@@ -27,7 +30,7 @@ export async function editCampaign(form: FormData): Promise<void> {
 
   // Organizers cannot change a published row, so the server writes it. The filters
   // refuse the write if the reward was locked in the meantime: locked rules never change.
-  const saved = await c.db.from("giveaways").update({
+  const saved = await db.from("giveaways").update({
     title: parsed.value.title,
     description: parsed.value.description,
     prize_description: parsed.value.prize,
