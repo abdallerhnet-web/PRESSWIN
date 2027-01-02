@@ -30,12 +30,12 @@ export default async function TestingPage() {
         <EmptyState title={t("No testing opportunities yet")} body={t("Check back soon.")}
           action={<ButtonLink href="/request?kind=testing" variant="outline">{t("Request a campaign")}</ButtonLink>} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {list.data.map((c) => (
             <Link key={c.id} href={`/testing/${c.id}`}>
-              <Card className="h-full break-words hover:border-accent/50">
+              <Card className="h-full break-words hover:border-muted">
                 <Badge>{t(c.status === "open" && Date.parse(c.deadline) > Date.now() ? "Open" : "Closed")}</Badge>
-                <h2 dir="auto" className="mt-3 text-lg font-semibold">{c.title}</h2>
+                <h2 dir="auto" className="mt-3 text-xl font-semibold">{c.title}</h2>
                 <p className="text-sm text-muted">{t(CATEGORIES[c.category as keyof typeof CATEGORIES])}</p>
                 <p className="mt-2"><bdi dir="ltr">{c.reward_per_task} {c.currency}</bdi> · {t("Reward per approved task")}</p>
               </Card>

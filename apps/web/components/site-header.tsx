@@ -16,9 +16,9 @@ export async function SiteHeader() {
   const t = await getT();
   return (
     <header className="bg-background">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-1.5 px-4 py-3">
-        <Link href="/" className="me-auto flex min-h-11 items-center gap-1.5 text-sm font-bold tracking-[0.1em]">
-          <span aria-hidden className="size-2.5 rounded-full bg-glow" />
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-2 px-4 py-3">
+        <Link href="/" className="me-auto flex min-h-11 items-center gap-2 text-sm font-semibold tracking-[0.1em]">
+          <span aria-hidden className="size-2.5 rounded-full bg-muted" />
           {BRAND.name}
         </Link>
         <LanguageSelect />

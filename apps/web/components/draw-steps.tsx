@@ -9,7 +9,7 @@ export async function DrawSteps() {
         <li key={step.title}>
           <div>
             <h3 className="text-sm font-semibold">{t(step.title)}</h3>
-            <p className="mt-1 text-sm leading-6 text-muted">{t(step.body)}</p>
+            <p className="mt-1 text-sm text-muted">{t(step.body)}</p>
           </div>
         </li>
       ))}

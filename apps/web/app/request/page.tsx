@@ -25,7 +25,7 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
         <Link href="/request?kind=testing" aria-current={testing ? "page" : undefined} className={buttonVariants({ variant: testing ? "primary" : "outline" })}>{t("Testing campaign")}</Link>
       </nav>
       <Card className="max-w-xl">
-        <ActionForm key={kind} fields={{ op: "submit_request", kind }} label={t("Send request")} className="flex flex-col gap-4">
+        <ActionForm key={kind} fields={{ op: "submit_request", kind }} label={t("Send request")} className="flex flex-col gap-3">
           <Field label={t("Project or product name")} name="title" required minLength={3} maxLength={120} />
           <Area label={t("Description")} name="description" required minLength={10} maxLength={4000} />
           <Field label={t("Website, app or testing link")} name="link" type="url" placeholder="https://" maxLength={500} required={testing} />

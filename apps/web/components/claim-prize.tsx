@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Msg } from "@/lib/i18n";
 import { OPERATOR_LIMIT } from "@/lib/disclosure";
 
-const field = "mt-1 w-full rounded-lg border border-white/20 bg-transparent p-3 font-mono text-xs";
+const field = "mt-1 w-full rounded-lg border border-muted bg-transparent p-3 text-sm";
 
 /** The winner proves they own a wallet by signing the claim with it. */
 export function ClaimPrize({ giveawayId, prize }: { giveawayId: string; prize: string }) {
@@ -49,19 +49,19 @@ export function ClaimPrize({ giveawayId, prize }: { giveawayId: string; prize: s
     }
   };
 
-  if (done) return <p role="status" className="font-semibold text-accent">{t("{prize} sent to your wallet.", { prize: prizeText })}</p>;
+  if (done) return <p role="status" className="font-semibold text-foreground">{t("{prize} sent to your wallet.", { prize: prizeText })}</p>;
 
   return (
     <div>
-      <p className="font-semibold text-accent">{t("You won. Claim within 7 days of the draw.")}</p>
-      <p className="mt-2 text-xs text-muted">{t(OPERATOR_LIMIT)}</p>
+      <p className="font-semibold text-foreground">{t("You won. Claim within 7 days of the draw.")}</p>
+      <p className="mt-2 text-sm text-muted">{t(OPERATOR_LIMIT)}</p>
       {!xdr ? (
         <>
           <label className="mt-3 block text-sm">
             {t("Your Stellar testnet address")}
             <input dir="ltr" className={field} value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="G…" autoCapitalize="characters" autoCorrect="off" />
           </label>
-          <p className="mt-2 text-xs text-muted">{t("Use a wallet you already control. It needs a little test XLM to pay the network fee.")}</p>
+          <p className="mt-2 text-sm text-muted">{t("Use a wallet you already control. It needs a little test XLM to pay the network fee.")}</p>
           <button type="button" className={`${buttonVariants()} mt-3`} disabled={pending || !wallet} onClick={prepare}>
             {t(pending ? "Preparing…" : "Continue")}
           </button>
@@ -89,12 +89,12 @@ export function ClaimPrize({ giveawayId, prize }: { giveawayId: string; prize: s
               {t("Send signed claim")}
             </button>
           </details>
-          <button type="button" className="mt-4 block text-xs underline" onClick={() => { setXdr(null); setSigned(""); setError(null); }}>
+          <button type="button" className="mt-4 block text-sm underline" onClick={() => { setXdr(null); setSigned(""); setError(null); }}>
             {t("Start again")}
           </button>
         </>
       )}
-      {error && <p role="alert" className="mt-3 text-sm text-red-400">{t(error as Msg)}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-foreground font-semibold">{t(error as Msg)}</p>}
     </div>
   );
 }

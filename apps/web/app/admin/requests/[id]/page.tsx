@@ -62,7 +62,7 @@ export default async function AdminRequestPage({ params }: { params: Promise<{ i
   return (
     <div lang="en" dir="ltr">
     <PageShell title={r.title} intro={`${r.kind} request · ${REQUEST_STATUS[status][0]}`}>
-      <div className="flex max-w-2xl flex-col gap-4">
+      <div className="flex max-w-2xl flex-col gap-6">
         <Card>
           <dl className="flex flex-col gap-2">
             <Info label="Organizer" value={`${owner?.display_name ?? ""} @${owner?.x_username ?? ""}`} />
@@ -133,7 +133,7 @@ export default async function AdminRequestPage({ params }: { params: Promise<{ i
           return (
             <Card key={task.id}>
               <h3 className="font-semibold">@{[task.profiles].flat()[0]?.x_username} · {task.status}
-                {isOverdue(task.status, task.payment_due_at) && <span className="text-red-400"> · OVERDUE</span>}</h3>
+                {isOverdue(task.status, task.payment_due_at) && <span className="text-foreground font-semibold"> · OVERDUE</span>}</h3>
               <dl className="mt-2 flex flex-col gap-2">
                 <Info label="Feedback" value={task.feedback} />
                 <Info label="Bug report" value={task.bug_report} />

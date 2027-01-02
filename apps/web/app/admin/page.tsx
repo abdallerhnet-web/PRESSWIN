@@ -22,7 +22,7 @@ export default async function AdminPage() {
     <PageShell title="Admin" intro="Requests, submissions and payments.">
       <div className="flex max-w-xl flex-col gap-6">
         <section>
-          <h2 className="text-lg font-semibold">Work waiting</h2>
+          <h2 className="text-xl font-semibold">Work waiting</h2>
           {tasks.error ? <p role="alert">Could not load.</p> : !tasks.data.length ? <p className="text-muted">Nothing is waiting.</p> : (
             <ul className="mt-2 flex flex-col gap-2">
               {tasks.data.map((task) => {
@@ -30,7 +30,7 @@ export default async function AdminPage() {
                 return (
                   <li key={task.id}>
                     <Link href={`/admin/requests/${campaign?.request_id}`} className="underline">{campaign?.title}</Link>: {task.status}
-                    {isOverdue(task.status, task.payment_due_at) && <strong className="text-red-400"> · PAYMENT OVERDUE</strong>}
+                    {isOverdue(task.status, task.payment_due_at) && <strong className="text-foreground font-semibold"> · PAYMENT OVERDUE</strong>}
                   </li>
                 );
               })}
@@ -38,7 +38,7 @@ export default async function AdminPage() {
           )}
         </section>
         <section>
-          <h2 className="text-lg font-semibold">Campaign requests</h2>
+          <h2 className="text-xl font-semibold">Campaign requests</h2>
           {requests.error ? <p role="alert">Could not load.</p> : !requests.data.length ? <p className="text-muted">No requests yet.</p> : (
             <ul className="mt-2 flex flex-col gap-2">
               {requests.data.map((r) => (

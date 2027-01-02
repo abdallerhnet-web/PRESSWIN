@@ -25,8 +25,8 @@ export default async function HowItWorksPage() {
     <PageShell title={t("How fairness works")} intro={t("What you can check, and what you still have to trust.")}>
       <DrawSteps />
       <Card className="mt-6">
-        <h2 className="text-lg font-semibold">{t("Limits you should know")}</h2>
-        <ul className="mt-3 list-disc space-y-2 ps-5 text-sm leading-6 text-muted">
+        <h2 className="text-xl font-semibold">{t("Limits you should know")}</h2>
+        <ul className="mt-3 list-disc space-y-2 ps-6 text-sm text-muted">
           {LIMITS.map((l) => <li key={l}>{t(l)}</li>)}
         </ul>
       </Card>

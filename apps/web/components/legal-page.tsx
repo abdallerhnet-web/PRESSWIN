@@ -12,16 +12,16 @@ export async function LegalPage({ title, sections }: { title: string; sections: 
   return (
     <>
       {locale !== "en" && (
-        <p role="note" className="mx-auto max-w-6xl px-5 pt-6 text-sm text-accent">{t("This page is available in English only.")}</p>
+        <p role="note" className="mx-auto max-w-6xl px-6 pt-6 text-sm text-foreground">{t("This page is available in English only.")}</p>
       )}
       <div lang="en" dir="ltr">
         <PageShell title={title} intro="Draft. Not yet reviewed by a lawyer. Last updated 25 December 2026.">
           <div className="flex max-w-2xl flex-col gap-8">
             {sections.map((section) => (
               <section key={section.heading}>
-                <h2 className="text-lg font-semibold">{section.heading}</h2>
+                <h2 className="text-xl font-semibold">{section.heading}</h2>
                 {section.body.map((text) => (
-                  <p key={text} className="mt-2 text-sm leading-6 text-muted">{text}</p>
+                  <p key={text} className="mt-2 text-sm text-muted">{text}</p>
                 ))}
               </section>
             ))}

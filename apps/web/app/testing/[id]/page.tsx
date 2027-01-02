@@ -37,10 +37,10 @@ export default async function TestingCampaignPage({ params }: { params: Promise<
 
   return (
     <PageShell title={c.title} intro={t("Paid tasks, not a draw: you test a product and are paid for work that is approved.")}>
-      <div className="flex max-w-xl flex-col gap-4">
+      <div className="flex max-w-xl flex-col gap-6">
         <Card>
           <Badge>{t(open ? "Open" : "Closed")}</Badge>
-          <p className="mt-3 text-lg font-semibold"><bdi dir="ltr">{c.reward_per_task} {c.currency}</bdi> · {t("Reward per approved task")}</p>
+          <p className="mt-3 text-xl font-semibold"><bdi dir="ltr">{c.reward_per_task} {c.currency}</bdi> · {t("Reward per approved task")}</p>
           <p>{t("Available slots: {n}", { n: left })}</p>
           <p>{t("Deadline")}: <LocalTime iso={c.deadline} /></p>
           {open && <Countdown closesAt={c.deadline} serverNow={Date.now()} />}
@@ -71,7 +71,7 @@ export default async function TestingCampaignPage({ params }: { params: Promise<
             ) : <p>{t("No slots are available.")}</p>
           ) : (
             <>
-              <h2 className="text-lg font-semibold">{t("Your task")}: {t(TASK_STATUS[status][0])}</h2>
+              <h2 className="text-xl font-semibold">{t("Your task")}: {t(TASK_STATUS[status][0])}</h2>
               <p className="text-sm text-muted">{t(TASK_STATUS[status][1])}</p>
               <dl className="mt-3 flex flex-col gap-2">
                 <Info label={t("Reason")} value={status === "more_info" || status === "rejected" ? task.review_reason : ""} />
@@ -80,7 +80,7 @@ export default async function TestingCampaignPage({ params }: { params: Promise<
               </dl>
               {task.payment_due_at && !paid && (
                 <p className="mt-3">{t("Payment target")}: <LocalTime iso={task.payment_due_at} />
-                  {isOverdue(status, task.payment_due_at) && <strong className="block text-red-400">{t("Overdue")}</strong>}</p>
+                  {isOverdue(status, task.payment_due_at) && <strong className="block text-foreground font-semibold">{t("Overdue")}</strong>}</p>
               )}
               {paid && (
                 <dl className="mt-3 flex flex-col gap-2">
