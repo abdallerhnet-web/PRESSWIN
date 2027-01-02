@@ -28,7 +28,9 @@ export async function RewardBoard() {
           ))}
         </ul>
       )}
-      <p className="mt-3 border-t border-dashed border-muted pt-3 text-sm">{t("Testnet XLM funded by PRESSWIN. It has no real value.")}</p>
+      <div className="mt-3 border-t border-dashed border-muted pt-3">
+        <p className="text-sm">{t("Testnet XLM funded by PRESSWIN. It has no real value.")}</p>
+      </div>
     </section>
   );
 }

@@ -19,6 +19,7 @@ export default async function HomePage() {
       <section className="pt-12 sm:pt-16">
         <h1 className="font-display text-4xl font-semibold tracking-tight">{t("See the reward before you do the work.")}</h1>
         <p className="mt-4 max-w-md text-muted">{t("New reward draws lock their test reward on Stellar before anyone can enter.")}</p>
+        <ButtonLink href="/explore" className="mt-6">{t("Find campaigns")}</ButtonLink>
         <div className="mt-8">
           <RewardBoard />
         </div>

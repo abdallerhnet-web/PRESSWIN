@@ -59,9 +59,9 @@ th {
 
 /* About 70 characters or fewer per line. */
 p,
-li,
-dd {
-  max-width: 60ch;
+dd,
+li:not(:has(*)) {
+  max-width: 55ch;
 }
 
 :focus-visible {
