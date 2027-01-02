@@ -9,6 +9,7 @@ pnpm --filter @presswin/database test:integration
 
 export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
 export APP_URL=http://localhost:3124 NEXT_PUBLIC_APP_URL=http://localhost:3124
+export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
 pnpm build --force
 (cd apps/web && exec node_modules/.bin/next start -p 3124) &
 SERVER=$!

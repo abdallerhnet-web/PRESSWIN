@@ -114,5 +114,13 @@ test("publish, list, enter once, view participants", async () => {
   const people = await organizer.page(`/dashboard/${id}`);
   assert.ok(people.includes(`@ply_${run}`));
   assert.equal((await player.request(`/dashboard/${id}`)).status, 404);
+
+  // Hiding takes it off the public lists only: the direct link and entry stay.
+  assert.equal((await player.request("/admin")).status, 404);
+  assert.ok((await organizer.page("/admin")).includes(`Journey ${run}`));
+  assert.ifError((await admin.from("giveaways").update({ hidden: true }).eq("id", id)).error);
+  assert.ok(!(await visitor.page("/explore")).includes(`Journey ${run}`));
+  assert.ok((await player.page(path)).includes("You are entered."));
+  assert.ok((await organizer.page("/admin")).includes("Show in public lists"));
   assert.ok((await organizer.page("/dashboard")).includes("Entries: 1"));
 });

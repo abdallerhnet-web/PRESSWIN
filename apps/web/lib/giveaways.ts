@@ -47,17 +47,17 @@ function fromRow(row: Row): ListedGiveaway {
   };
 }
 
-/** Open giveaways first (closing soonest), then closed ones. Returns null if they cannot be loaded. */
+/** Hidden campaigns are left out. Open giveaways first (closing soonest), then closed ones. Returns null if they cannot be loaded. */
 export async function listGiveaways(): Promise<readonly ListedGiveaway[] | null> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [];
   const now = new Date().toISOString();
 
   const open = await supabase.from("giveaways").select(COLUMNS)
-    .eq("status", "open").gt("entry_end", now).or(LISTABLE)
+    .eq("hidden", false).eq("status", "open").gt("entry_end", now).or(LISTABLE)
     .order("entry_end").limit(LIMIT).returns<Row[]>();
   const closed = await supabase.from("giveaways").select(COLUMNS)
-    .in("status", PUBLISHED).lte("entry_end", now).or(LISTABLE)
+    .eq("hidden", false).in("status", PUBLISHED).lte("entry_end", now).or(LISTABLE)
     .order("entry_end", { ascending: false }).limit(LIMIT).returns<Row[]>();
   if (open.error || closed.error) {
     console.error(`[giveaways] list failed: ${(open.error ?? closed.error)?.code}`);

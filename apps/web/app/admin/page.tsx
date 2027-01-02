@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/page-shell";
 import { Card } from "@/components/ui/card";
+import { CampaignList } from "./campaign-list";
 import { isOverdue, REQUEST_STATUS, type RequestStatus } from "@/lib/managed";
 import { viewer } from "@/lib/viewer";
 
@@ -10,7 +11,7 @@ export const metadata = { title: "Admin" };
 
 /** English only. The database refuses every admin read and write for anyone else. */
 export default async function AdminPage() {
-  const { supabase } = await viewer("/admin");
+  const { supabase, user } = await viewer("/admin");
   if ((await supabase.rpc("is_admin")).data !== true) notFound();
   const [requests, tasks] = await Promise.all([
     supabase.from("campaign_requests").select("id, title, kind, status, created_at").order("created_at", { ascending: false }).limit(100),
@@ -54,6 +55,7 @@ export default async function AdminPage() {
             </ul>
           )}
         </section>
+        <CampaignList userId={user.id} />
         <Link href="/create" className="underline">Create a reward campaign (then link it to its request)</Link>
       </div>
     </PageShell>
