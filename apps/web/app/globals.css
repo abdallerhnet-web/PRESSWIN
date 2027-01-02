@@ -1,14 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #0a0b0a;
-  --color-surface: #141614;
-  --color-surface-raised: #1b1e1b;
-  --color-border: #2a2e2a;
-  --color-foreground: #f4f6f2;
-  --color-muted: #a3aaa0;
-  --color-accent: #b6ff3b;
-  --color-accent-foreground: #0a0b0a;
+  --color-background: #170d2b;
+  --color-surface: #231640;
+  --color-surface-raised: #2d1d51;
+  --color-border: #46327a;
+  --color-foreground: #fff8e8;
+  --color-muted: #bfb2dc;
+  --color-accent: #ffc53d;
+  --color-accent-foreground: #170d2b;
+  --color-press: #ff5436;
+  --color-press-edge: #a82710;
+  --font-display: var(--font-unbounded), ui-rounded, system-ui, sans-serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -21,4 +24,84 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+}
+
+.draw-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 17rem;
+  height: 17rem;
+}
+
+.draw-dot {
+  position: absolute;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--color-border);
+  transform: rotate(calc(var(--i) * 15deg)) translateY(-8rem);
+}
+
+.draw-dot[data-lit="true"] {
+  background: var(--color-accent);
+  box-shadow: 0 0 0.8rem var(--color-accent);
+}
+
+.draw-dot[data-won="true"] {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* A physical button: the edge is its depth, pressing it uses the depth up. */
+.press-button {
+  width: 11.5rem;
+  height: 11.5rem;
+  border-radius: 999px;
+  background: var(--color-press);
+  color: #1c0500;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  box-shadow: 0 0.9rem 0 var(--color-press-edge), 0 1.6rem 2rem rgb(0 0 0 / 0.45), inset 0 0.25rem 0 rgb(255 255 255 / 0.3);
+  transform: translateY(-0.45rem);
+  transition: transform 90ms, box-shadow 90ms;
+  cursor: pointer;
+}
+
+.press-button:active,
+.press-button[aria-disabled="true"] {
+  transform: translateY(0.35rem);
+  box-shadow: 0 0.1rem 0 var(--color-press-edge), 0 0.5rem 1rem rgb(0 0 0 / 0.45), inset 0 0.25rem 0 rgb(255 255 255 / 0.2);
+}
+
+/* Ticket stub: a perforation with a notch bitten out of each side. */
+.ticket-tear {
+  position: relative;
+  border-top: 2px dashed var(--color-border);
+}
+
+.ticket-tear::before,
+.ticket-tear::after {
+  content: "";
+  position: absolute;
+  top: -0.7rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 999px;
+  background: var(--color-background);
+}
+
+.ticket-tear::before {
+  left: -0.7rem;
+}
+
+.ticket-tear::after {
+  right: -0.7rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press-button {
+    transition: none;
+  }
 }

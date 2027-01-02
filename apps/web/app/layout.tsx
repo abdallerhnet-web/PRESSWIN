@@ -1,5 +1,6 @@
 import { BRAND } from "@presswin/shared";
 import type { Metadata, Viewport } from "next";
+import { Unbounded } from "next/font/google";
 import type { ReactNode } from "react";
 import { I18nProvider } from "@/components/i18n-provider";
 import { SiteFooter } from "@/components/site-footer";
@@ -7,6 +8,8 @@ import { SiteHeader } from "@/components/site-header";
 import { dirOf } from "@/lib/i18n";
 import { getLocale, getT } from "@/lib/i18n/server";
 import "./globals.css";
+
+const display = Unbounded({ subsets: ["latin"], variable: "--font-unbounded" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -17,13 +20,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: "#0a0b0a", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#170d2b", colorScheme: "dark" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const t = await getT();
   return (
-    <html lang={locale} dir={dirOf(locale)}>
+    <html lang={locale} dir={dirOf(locale)} className={display.variable}>
       <body className="flex min-h-dvh flex-col font-sans">
         <I18nProvider locale={locale}>
           <a href="#content" className="sr-only rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-10">
