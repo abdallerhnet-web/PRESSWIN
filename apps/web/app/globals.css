@@ -1,17 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #170d2b;
-  --color-surface: #231640;
-  --color-surface-raised: #2d1d51;
-  --color-border: #46327a;
-  --color-foreground: #fff8e8;
-  --color-muted: #bfb2dc;
-  --color-accent: #ffc53d;
-  --color-accent-foreground: #170d2b;
-  --color-press: #ff5436;
-  --color-press-edge: #a82710;
-  --font-display: var(--font-unbounded), ui-rounded, system-ui, sans-serif;
+  --color-background: #0d1530;
+  --color-surface: #151f3d;
+  --color-surface-raised: #1d2a4f;
+  --color-border: #2c3a62;
+  --color-foreground: #eef3ff;
+  --color-muted: #a3b0cf;
+  --color-accent: #d6e4ff;
+  --color-accent-foreground: #0d1530;
+  --color-glow: #8ab4ff;
+  --font-display: var(--font-bricolage), ui-rounded, system-ui, sans-serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -26,82 +25,99 @@ body {
   outline-offset: 3px;
 }
 
-.draw-ring {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 17rem;
-  height: 17rem;
+.hero {
+  background: radial-gradient(120% 55% at 50% 0%, #2c5a6e 0%, #1d3560 45%, var(--color-background) 100%);
 }
 
-.draw-dot {
-  position: absolute;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 999px;
-  background: var(--color-border);
-  transform: rotate(calc(var(--i) * 15deg)) translateY(-8rem);
+/* The headline fades line by line. The last line stays above 4.5:1. */
+.hero-title span:nth-child(2) {
+  opacity: 0.82;
 }
 
-.draw-dot[data-lit="true"] {
-  background: var(--color-accent);
-  box-shadow: 0 0 0.8rem var(--color-accent);
+.hero-title span:nth-child(3) {
+  opacity: 0.62;
 }
 
-.draw-dot[data-won="true"] {
-  width: 1.15rem;
-  height: 1.15rem;
-}
-
-/* A physical button: the edge is its depth, pressing it uses the depth up. */
-.press-button {
-  width: 11.5rem;
-  height: 11.5rem;
-  border-radius: 999px;
-  background: var(--color-press);
-  color: #1c0500;
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 800;
-  box-shadow: 0 0.9rem 0 var(--color-press-edge), 0 1.6rem 2rem rgb(0 0 0 / 0.45), inset 0 0.25rem 0 rgb(255 255 255 / 0.3);
-  transform: translateY(-0.45rem);
-  transition: transform 90ms, box-shadow 90ms;
+/* A half orb: flat top, round bottom, lit from within. */
+.orb {
+  width: 8rem;
+  height: 4rem;
+  border-radius: 0 0 8rem 8rem;
+  background: var(--color-glow);
+  color: #081028;
+  font-weight: 700;
+  padding-bottom: 0.6rem;
+  box-shadow: 0 0 2.5rem 0.4rem rgb(138 180 255 / 0.55);
   cursor: pointer;
+  transition: transform 90ms, box-shadow 90ms;
 }
 
-.press-button:active,
-.press-button[aria-disabled="true"] {
-  transform: translateY(0.35rem);
-  box-shadow: 0 0.1rem 0 var(--color-press-edge), 0 0.5rem 1rem rgb(0 0 0 / 0.45), inset 0 0.25rem 0 rgb(255 255 255 / 0.2);
+.orb:active,
+.orb[aria-disabled="true"] {
+  transform: translateY(0.25rem);
+  box-shadow: 0 0 4rem 1rem rgb(138 180 255 / 0.75);
 }
 
-/* Ticket stub: a perforation with a notch bitten out of each side. */
-.ticket-tear {
+.fan polygon {
+  fill: rgb(138 180 255 / 0.22);
+}
+
+.fan polygon[data-odd="true"] {
+  fill: rgb(138 180 255 / 0.48);
+}
+
+.fan polygon[data-lit="true"] {
+  fill: var(--color-accent);
+}
+
+.fan polygon[data-won="true"] {
+  fill: #fff;
+}
+
+.glass {
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  background: rgb(21 31 61 / 0.85);
+}
+
+.glow {
+  box-shadow: 0 0 2rem rgb(138 180 255 / 0.18);
+}
+
+.timeline li {
   position: relative;
-  border-top: 2px dashed var(--color-border);
+  padding-inline-start: 1.75rem;
+  padding-bottom: 0.6rem;
 }
 
-.ticket-tear::before,
-.ticket-tear::after {
+.timeline li::before {
   content: "";
   position: absolute;
-  top: -0.7rem;
-  width: 1.3rem;
-  height: 1.3rem;
+  inset-inline-start: 0.35rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.timeline li::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.1rem;
+  top: 1.2rem;
+  width: 0.65rem;
+  height: 0.65rem;
   border-radius: 999px;
-  background: var(--color-background);
+  background: var(--color-glow);
+  box-shadow: 0 0 0.6rem var(--color-glow);
 }
 
-.ticket-tear::before {
-  left: -0.7rem;
-}
-
-.ticket-tear::after {
-  right: -0.7rem;
+.timeline li:last-child > div {
+  background: var(--color-surface-raised);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .press-button {
+  .orb {
     transition: none;
   }
 }

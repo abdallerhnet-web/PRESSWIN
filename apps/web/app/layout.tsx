@@ -1,6 +1,6 @@
 import { BRAND } from "@presswin/shared";
 import type { Metadata, Viewport } from "next";
-import { Unbounded } from "next/font/google";
+import { Bricolage_Grotesque } from "next/font/google";
 import type { ReactNode } from "react";
 import { I18nProvider } from "@/components/i18n-provider";
 import { SiteFooter } from "@/components/site-footer";
@@ -9,7 +9,7 @@ import { dirOf } from "@/lib/i18n";
 import { getLocale, getT } from "@/lib/i18n/server";
 import "./globals.css";
 
-const display = Unbounded({ subsets: ["latin"], variable: "--font-unbounded" });
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: "#170d2b", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#0d1530", colorScheme: "dark" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();

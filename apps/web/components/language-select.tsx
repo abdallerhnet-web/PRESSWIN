@@ -10,11 +10,10 @@ export function LanguageSelect() {
   const t = useT();
   return (
     <label className="flex items-center gap-2 text-sm text-muted">
-      <span aria-hidden>🌐</span>
       <select
         aria-label={t("Language")}
         data-testid="language"
-        className="min-h-11 rounded-xl border border-muted/60 bg-background px-3 text-foreground"
+        className="min-h-11 w-[4.75rem] rounded-full border border-border bg-background px-2 text-xs text-foreground"
         value={locale}
         onChange={(e) => {
           document.cookie = `${LANGUAGE_COOKIE}=${toLocale(e.target.value)}; path=/; max-age=31536000; samesite=lax`;

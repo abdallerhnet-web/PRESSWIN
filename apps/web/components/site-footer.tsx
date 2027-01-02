@@ -13,7 +13,11 @@ export async function SiteFooter() {
         {locale !== "en" && (
           <p className="mt-2">{t("This translation has not been checked by a native speaker. The English version is the reference.")}</p>
         )}
-        <p className="mt-2 flex gap-4">
+        <p className="mt-2 flex flex-wrap gap-x-4">
+          <Link href="/testing" className="flex min-h-11 items-center underline">{t("Testing")}</Link>
+          <Link href="/request" className="flex min-h-11 items-center underline">{t("Create / Fund")}</Link>
+          <Link href="/how-it-works" className="flex min-h-11 items-center underline">{t("How it works")}</Link>
+          <Link href="/dashboard" className="flex min-h-11 items-center underline">{t("Dashboard")}</Link>
           <Link href="/terms" className="flex min-h-11 items-center underline">{t("Terms")}</Link>
           <Link href="/privacy" className="flex min-h-11 items-center underline">{t("Privacy")}</Link>
         </p>

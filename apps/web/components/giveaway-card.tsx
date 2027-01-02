@@ -23,7 +23,6 @@ export async function GiveawayCard({ giveaway }: { giveaway: ListedGiveaway }) {
         <h2 dir="auto" className="mt-4 font-display text-lg font-semibold">{giveaway.title}</h2>
         <p className="mt-2 text-sm font-semibold text-accent">{t(reward)}</p>
         <p className="mt-2 line-clamp-2 text-sm text-muted">{t("Organizer advertises (not deposited, not verified): {prize}", { prize: giveaway.prizeDescription })}</p>
-        <div className="ticket-tear -mx-6 mt-5" />
         <p className="mt-4 text-xs text-muted">
           {t(open ? "Closes" : "Closed")}{" "}
           <LocalTime iso={giveaway.closesAt} />
