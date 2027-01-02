@@ -16,7 +16,7 @@ export async function RewardBoard() {
           {rows.map((row) => (
             <li key={row.id} className="border-t border-dashed border-current/30 py-4">
               <div className="flex items-start justify-between gap-3">
-                <p className="font-display text-3xl font-bold tracking-tight">{row.amount}</p>
+                <p className="font-display text-3xl font-bold tracking-tight">{t(row.amount)}</p>
                 <span className="stamp">{t(row.state)}</span>
               </div>
               <p dir="auto" className="mt-1 break-words font-semibold">{row.title}</p>
