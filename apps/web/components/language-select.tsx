@@ -13,7 +13,7 @@ export function LanguageSelect() {
       <select
         aria-label={t("Language")}
         data-testid="language"
-        className="min-h-11 w-20 rounded-full border border-border bg-background px-2 text-sm text-foreground"
+        className="min-h-11 w-24 rounded-full border border-border bg-background px-2 text-sm text-foreground"
         value={locale}
         onChange={(e) => {
           document.cookie = `${LANGUAGE_COOKIE}=${toLocale(e.target.value)}; path=/; max-age=31536000; samesite=lax`;

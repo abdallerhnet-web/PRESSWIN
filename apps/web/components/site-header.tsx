@@ -23,7 +23,7 @@ export async function SiteHeader() {
         </Link>
         <LanguageSelect />
         <nav aria-label={t("Main")} className="flex items-center gap-1 text-sm">
-          <Link href={signedIn ? "/dashboard" : "/login"} className="flex min-h-11 items-center whitespace-nowrap px-1">
+          <Link href={signedIn ? "/dashboard" : "/login"} className="flex min-h-11 items-center whitespace-nowrap">
             {t(signedIn ? "Dashboard" : "Log in")}
           </Link>
           <Link href="/explore" className="flex min-h-11 items-center whitespace-nowrap rounded-full border border-border px-2 font-semibold">
