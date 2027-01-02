@@ -7,7 +7,7 @@ export async function DrawSteps() {
     <ol className="timeline">
       {DRAW_STEPS.map((step) => (
         <li key={step.title}>
-          <div className="glass px-4 py-3">
+          <div>
             <h3 className="text-sm font-semibold">{t(step.title)}</h3>
             <p className="mt-1 text-sm leading-6 text-muted">{t(step.body)}</p>
           </div>

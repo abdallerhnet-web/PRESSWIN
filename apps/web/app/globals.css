@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #0d1530;
-  --color-surface: #151f3d;
-  --color-surface-raised: #1d2a4f;
-  --color-border: #2c3a62;
-  --color-foreground: #eef3ff;
-  --color-muted: #a3b0cf;
-  --color-accent: #d6e4ff;
-  --color-accent-foreground: #0d1530;
-  --color-glow: #8ab4ff;
+  --color-background: #101a6b;
+  --color-surface: #17238a;
+  --color-surface-raised: #22309f;
+  --color-border: #4552bd;
+  --color-foreground: #ffffff;
+  --color-muted: #c6ccf6;
+  --color-accent: #ffd23f;
+  --color-accent-foreground: #101a6b;
+  --color-glow: #ffd23f;
   --font-display: var(--font-bricolage), ui-rounded, system-ui, sans-serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -25,99 +25,68 @@ body {
   outline-offset: 3px;
 }
 
-.hero {
-  background: radial-gradient(120% 55% at 50% 0%, #2c5a6e 0%, #1d3560 45%, var(--color-background) 100%);
+/* A paper receipt with a torn bottom edge. */
+.slip {
+  position: relative;
+  background: #fbfaf5;
+  color: var(--color-background);
+  padding: 1.25rem 1.25rem 1.5rem;
+  border-radius: 0.5rem 0.5rem 0 0;
+  margin-bottom: 0.6rem;
 }
 
-/* The headline fades line by line. The last line stays above 4.5:1. */
-.hero-title span:nth-child(2) {
-  opacity: 0.82;
+.slip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 0.6rem;
+  background: conic-gradient(from 135deg at 50% 100%, #0000, #fbfaf5 1deg 89deg, #0000 90deg) 50% / 1.2rem 100%;
+  transform: scaleY(-1);
 }
 
-.hero-title span:nth-child(3) {
-  opacity: 0.62;
+.slip a:focus-visible {
+  outline-color: var(--color-background);
 }
 
-/* A half orb: flat top, round bottom, lit from within. */
-.orb {
-  width: 8rem;
-  height: 4rem;
-  border-radius: 0 0 8rem 8rem;
-  background: var(--color-glow);
-  color: #081028;
-  font-weight: 700;
-  padding-bottom: 0.6rem;
-  box-shadow: 0 0 2.5rem 0.4rem rgb(138 180 255 / 0.55);
-  cursor: pointer;
-  transition: transform 90ms, box-shadow 90ms;
-}
-
-.orb:active,
-.orb[aria-disabled="true"] {
-  transform: translateY(0.25rem);
-  box-shadow: 0 0 4rem 1rem rgb(138 180 255 / 0.75);
-}
-
-.fan polygon {
-  fill: rgb(138 180 255 / 0.22);
-}
-
-.fan polygon[data-odd="true"] {
-  fill: rgb(138 180 255 / 0.48);
-}
-
-.fan polygon[data-lit="true"] {
-  fill: var(--color-accent);
-}
-
-.fan polygon[data-won="true"] {
-  fill: #fff;
-}
-
-.glass {
-  border: 1px solid var(--color-border);
-  border-radius: 0.9rem;
-  background: rgb(21 31 61 / 0.85);
-}
-
-.glow {
-  box-shadow: 0 0 2rem rgb(138 180 255 / 0.18);
+.stamp {
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-radius: 0.35rem;
+  background: #ffd23f;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  transform: rotate(-4deg);
 }
 
 .timeline li {
   position: relative;
   padding-inline-start: 1.75rem;
-  padding-bottom: 0.6rem;
+  padding-bottom: 1.25rem;
 }
 
 .timeline li::before {
   content: "";
   position: absolute;
   inset-inline-start: 0.35rem;
-  top: 0;
-  bottom: 0;
+  top: 0.4rem;
+  bottom: -0.4rem;
   width: 2px;
   background: var(--color-border);
+}
+
+.timeline li:last-child::before {
+  display: none;
 }
 
 .timeline li::after {
   content: "";
   position: absolute;
   inset-inline-start: 0.1rem;
-  top: 1.2rem;
+  top: 0.4rem;
   width: 0.65rem;
   height: 0.65rem;
   border-radius: 999px;
-  background: var(--color-glow);
-  box-shadow: 0 0 0.6rem var(--color-glow);
-}
-
-.timeline li:last-child > div {
-  background: var(--color-surface-raised);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .orb {
-    transition: none;
-  }
+  background: var(--color-accent);
 }
