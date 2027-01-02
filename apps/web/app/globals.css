@@ -1,24 +1,134 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #0a0b0a;
-  --color-surface: #141614;
-  --color-surface-raised: #1b1e1b;
-  --color-border: #2a2e2a;
-  --color-foreground: #f4f6f2;
-  --color-muted: #a3aaa0;
-  --color-accent: #b6ff3b;
-  --color-accent-foreground: #0a0b0a;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Five neutrals and one accent. */
+  --color-background: #111111;
+  --color-surface: #1c1c1c;
+  --color-border: #3d3d3d;
+  --color-muted: #b3b3b3;
+  --color-foreground: #fafafa;
+  --color-accent: #ffd23f; /* main button and active state only */
+  --color-accent-foreground: var(--color-background);
+
+  /* One typeface. Weights: 400 and 600. */
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+
+  /* Only 14, 16, 20, 28 and 40px. */
+  --text-*: initial;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.5;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.15;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 1.15;
 }
 
 body {
   background: var(--color-background);
   color: var(--color-foreground);
   -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.15;
+}
+
+/* Controls do not take the page font reliably, so say it outright. */
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+b,
+strong,
+th {
+  font-weight: 600;
+}
+
+/* About 70 characters or fewer per line. */
+p,
+dd,
+li:not(:has(*)) {
+  max-width: 50ch;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+}
+
+/* A paper receipt with a torn bottom edge. */
+.slip {
+  position: relative;
+  background: var(--color-foreground);
+  color: var(--color-background);
+  padding: 16px;
+  border-radius: 8px 8px 0 0;
+  margin-bottom: 8px;
+}
+
+.slip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 8px;
+  background: radial-gradient(circle 0.4rem at 50% 100%, #0000 95%, var(--color-foreground)) 0 0 / 1.1rem 100% repeat-x;
+}
+
+.slip a:focus-visible {
+  outline-color: var(--color-background);
+}
+
+.stamp {
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transform: rotate(-4deg);
+}
+
+.timeline li {
+  position: relative;
+  padding-inline-start: 32px;
+  padding-bottom: 24px;
+}
+
+.timeline li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.35rem;
+  top: 0.4rem;
+  bottom: -0.4rem;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.timeline li:last-child::before {
+  display: none;
+}
+
+.timeline li::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.1rem;
+  top: 0.4rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  background: var(--color-muted);
 }

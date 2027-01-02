@@ -42,7 +42,7 @@ export default async function ProofPage({ params }: { params: Promise<{ id: stri
 
   return (
     <PageShell title={t("Campaign proof")} intro={giveaway.title}>
-      <div className="max-w-lg space-y-4 break-words">
+      <div className="max-w-lg space-y-6 break-words">
         <Card>
           <p className="font-semibold">{t("Stellar testnet records")}</p>
           <p className="mt-2 text-sm text-muted">{t("These cover only the 10 test XLM demo reward funded by PRESSWIN. Nothing the organizer advertises is deposited or verified.")}</p>
@@ -60,7 +60,7 @@ export default async function ProofPage({ params }: { params: Promise<{ id: stri
         {frozen && (
           <Card>
             <VerifyDraw giveawayId={giveaway.id} contractId={data.contract_id} campaignId={giveaway.campaignId} rules={data.rules_text} entries={entries} />
-            <p className="mt-4 text-sm">
+            <p className="mt-3 text-sm">
               <a className="underline" download={`presswin-evidence-${giveaway.id}.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(evidence)}`}>
                 {t("Download evidence")}
               </a>
@@ -68,14 +68,14 @@ export default async function ProofPage({ params }: { params: Promise<{ id: stri
             </p>
           </Card>
         )}
-        <Card className="text-xs">
+        <Card className="text-sm">
           <details>
             <summary className="text-sm">{t("Committed rules")}</summary>
             <pre dir="ltr" lang="en" className="mt-3 whitespace-pre-wrap">{data.rules_text}</pre>
           </details>
           <details className="mt-3">
             <summary className="text-sm">{t("Entry list ({n})", { n: entries.length })}</summary>
-            <ol dir="ltr" className="mt-3 list-decimal ps-6 font-mono">{entries.map((e) => <li key={e}>{e}</li>)}</ol>
+            <ol dir="ltr" className="mt-3 list-decimal ps-6">{entries.map((e) => <li key={e}>{e}</li>)}</ol>
           </details>
         </Card>
         <ButtonLink href={`/giveaway/${id}`} variant="outline">{t("Back to campaign")}</ButtonLink>

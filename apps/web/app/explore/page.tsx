@@ -29,7 +29,7 @@ export default async function ExplorePage() {
           action={<ButtonLink href="/request" variant="outline">{t("Request a campaign")}</ButtonLink>}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {giveaways.map((g) => <GiveawayCard key={g.id} giveaway={g} />)}
         </div>
       )}

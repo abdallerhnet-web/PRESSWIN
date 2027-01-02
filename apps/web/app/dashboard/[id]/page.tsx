@@ -46,7 +46,7 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
         ) : (
           <>
             <p className="mt-6 text-sm text-muted">{t("Showing {n}", { n: people.length })}</p>
-            <ul className="mt-3 flex flex-col gap-3">
+            <ul className="mt-3 flex flex-col gap-6">
               {people.map((p, i) => (
                 <li key={p.x_username ?? i}>
                   <Card className="flex items-center gap-3 p-4">
@@ -57,7 +57,7 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ i
                     <div className="min-w-0 break-words">
                       <p dir="auto" className="font-semibold">{p.display_name}</p>
                       {p.x_username && <p className="text-sm text-muted"><bdi dir="ltr">{`@${p.x_username}`}</bdi></p>}
-                      <p className="text-xs text-muted"><LocalTime iso={p.entered_at} /></p>
+                      <p className="text-sm text-muted"><LocalTime iso={p.entered_at} /></p>
                     </div>
                   </Card>
                 </li>

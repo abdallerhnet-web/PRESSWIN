@@ -26,8 +26,8 @@ export function ChainStep({
       <button type="submit" disabled={pending} className={buttonVariants()}>
         {pending ? t("Waiting for Stellar…") : label}
       </button>
-      <p className="mt-2 text-xs text-muted">{hint}</p>
-      {state.error && <p role="alert" className="mt-2 text-sm text-red-400">{t(state.error as Msg)}</p>}
+      <p className="mt-2 text-sm text-muted">{hint}</p>
+      {state.error && <p role="alert" className="mt-2 text-sm text-foreground font-semibold">{t(state.error as Msg)}</p>}
     </form>
   );
 }

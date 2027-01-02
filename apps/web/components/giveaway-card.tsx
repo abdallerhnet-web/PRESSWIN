@@ -18,12 +18,12 @@ export async function GiveawayCard({ giveaway }: { giveaway: ListedGiveaway }) {
     : "10 test XLM demo reward, funded by PRESSWIN";
   return (
     <Link href={`/giveaway/${encodeURIComponent(giveaway.id)}`}>
-      <Card className="h-full break-words hover:border-accent/50">
+      <Card className="h-full overflow-hidden break-words hover:border-muted">
         <Badge>{t(open ? "Open" : drawn ? "Drawn" : "Closed")}</Badge>
-        <h2 dir="auto" className="mt-4 text-lg font-semibold">{giveaway.title}</h2>
-        <p className="mt-2 text-sm font-semibold">{t(reward)}</p>
+        <h2 dir="auto" className="mt-3 font-display text-xl font-semibold">{giveaway.title}</h2>
+        <p className="mt-2 text-sm font-semibold text-foreground">{t(reward)}</p>
         <p className="mt-2 line-clamp-2 text-sm text-muted">{t("Organizer advertises (not deposited, not verified): {prize}", { prize: giveaway.prizeDescription })}</p>
-        <p className="mt-4 text-xs text-muted">
+        <p className="mt-3 text-sm text-muted">
           {t(open ? "Closes" : "Closed")}{" "}
           <LocalTime iso={giveaway.closesAt} />
         </p>

@@ -93,13 +93,13 @@ export function VerifyDraw({ giveawayId, contractId, campaignId, rules, entries 
       {checks && (
         <ul role="status" className="mt-4 space-y-2 text-sm">
           {checks.map((check) => (
-            <li key={check.label} className={check.ok ? "text-accent" : "text-red-400"}>
+            <li key={check.label} className={check.ok ? "text-foreground" : "text-foreground font-semibold"}>
               {`${check.ok ? "✓" : `✗ ${t("Failed:")}`} ${t(check.label, { n: check.n ?? "" })}`}
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-3 text-sm text-muted">
         {t("These checks run in your browser, with code served by PRESSWIN. The drand signature itself was verified on-chain by the contract in the draw transaction. PRESSWIN builds the entry list; this cannot show that it was complete.")}
       </p>
     </div>

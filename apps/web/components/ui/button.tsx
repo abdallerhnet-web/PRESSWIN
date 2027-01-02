@@ -8,8 +8,8 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-accent text-accent-foreground hover:bg-accent/85",
-        outline: "border border-border text-foreground hover:bg-surface-raised",
+        primary: "bg-accent text-accent-foreground hover:underline",
+        outline: "border border-border text-foreground hover:bg-surface",
       },
     },
     defaultVariants: { variant: "primary" },

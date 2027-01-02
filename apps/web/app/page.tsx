@@ -1,60 +1,53 @@
+import Link from "next/link";
 import { DrawSteps } from "@/components/draw-steps";
+import { RewardBoard } from "@/components/reward-board";
 import { RewardList } from "@/components/reward-list";
-import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { getT } from "@/lib/i18n/server";
-
-const PATHS = [
-  {
-    title: "Explore & Win",
-    body: "Enter reward campaigns decided by a draw you can check, or test products and get paid for approved work. You log in with X.",
-    links: [["/explore", "Find campaigns"], ["/testing", "Testing opportunities"]],
-  },
-  {
-    title: "Create & Fund",
-    body: "Ask PRESSWIN to run a reward or testing campaign for you. We review it, quote a service fee, check the reward funding and publish it. Reward money is separate from our fee.",
-    links: [["/request?kind=reward", "Reward campaign"], ["/request?kind=testing", "Testing campaign"]],
-  },
-] as const;
 
 export default async function HomePage() {
   const t = await getT();
+  const roles = [
+    { who: t("Gamers and players"), what: t("Enter a prize draw with your X account."), href: "/explore", action: t("Find campaigns") },
+    { who: t("Testers and reviewers"), what: t("Test an app and send your report. PRESSWIN pays approved work by hand."), href: "/testing", action: t("Testing opportunities") },
+    { who: t("Vibecoders"), what: t("Ask PRESSWIN to run a campaign for your app."), href: "/request", action: t("Request a campaign") },
+    { who: t("Gifters"), what: t("Funding a reward with your own money is not available yet."), href: null, action: t("Not available yet") },
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl px-5">
-      <section className="py-12 text-center sm:py-20">
-        <Badge>{t("Testnet MVP, built on Stellar")}</Badge>
-        <h1 dir="ltr" lang="en" className="mt-6 text-5xl font-extrabold leading-[1.05] tracking-tighter sm:text-7xl">
-          Press. Enter. <span className="text-accent">Win.</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-muted">
-          {t("We are building global infrastructure for community-funded rewards. Today you can run and join prize campaigns that anyone can check, with a test reward in XLM from PRESSWIN.")}
-        </p>
+    <div className="mx-auto max-w-3xl px-6">
+      <section className="pt-12 sm:pt-16">
+        <h1 className="font-display text-4xl font-semibold tracking-tight">{t("See the reward before you do the work.")}</h1>
+        <p className="mt-4 max-w-md text-muted">{t("New reward draws lock their test reward on Stellar before anyone can enter.")}</p>
+        <ButtonLink href="/explore" className="mt-6">{t("Find campaigns")}</ButtonLink>
+        <div className="mt-8">
+          <RewardBoard />
+        </div>
       </section>
 
-      <section className="grid gap-4 pb-16 sm:grid-cols-2" aria-label={t("Choose your path")}>
-        {PATHS.map((path) => (
-          <Card key={path.title} className="flex flex-col items-start">
-            <h2 className="text-2xl font-bold tracking-tight">{t(path.title)}</h2>
-            <p className="mt-2 flex-1 leading-7 text-muted">{t(path.body)}</p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              {path.links.map(([href, label], i) => (
-                <ButtonLink key={href} href={href} variant={i ? "outline" : "primary"}>{t(label)}</ButtonLink>
-              ))}
-            </div>
-          </Card>
-        ))}
+      <section className="py-16" aria-labelledby="roles">
+        <h2 id="roles" className="font-display text-2xl font-semibold tracking-tight">{t("What you can do today")}</h2>
+        <ul className="mt-6 border-t border-border">
+          {roles.map((role) => (
+            <li key={role.who} className="border-b border-border py-6">
+              <h3 className="font-display text-xl font-semibold">{role.who}</h3>
+              <p className="mt-1 text-sm text-muted">{role.what}</p>
+              {role.href ? (
+                <Link href={role.href} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline">{role.action}</Link>
+              ) : (
+                <p className="mt-2 text-sm font-semibold">{role.action}</p>
+              )}
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="pb-16" aria-labelledby="supported">
-        <h2 id="supported" className="text-2xl font-bold tracking-tight">{t("What works today")}</h2>
-        <p className="mt-3 max-w-2xl leading-7 text-muted">{t("Reward draws run on Stellar testnet with test XLM that has no real value. Testing rewards are paid manually by PRESSWIN after it approves your work, and each payment is recorded with its reference.")}</p>
-      </section>
-
-      <section className="pb-16" aria-labelledby="flow">
-        <h2 id="flow" className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">{t("How a draw works")}</h2>
-        <DrawSteps />
-        <ButtonLink href="/how-it-works" variant="outline" className="mt-5">{t("What you still have to trust")}</ButtonLink>
+      <section className="pb-16" aria-labelledby="draw">
+        <h2 id="draw" className="font-display text-2xl font-semibold tracking-tight">{t("How a draw works")}</h2>
+        <div className="mt-6">
+          <DrawSteps />
+        </div>
+        <ButtonLink href="/how-it-works" variant="outline" className="mt-6">{t("What you still have to trust")}</ButtonLink>
       </section>
 
       <RewardList />

@@ -30,7 +30,7 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
 
   return (
     <PageShell title={r.title} intro={t(r.kind === "testing" ? "Testing campaign" : "Reward campaign")}>
-      <div className="flex max-w-xl flex-col gap-4">
+      <div className="flex max-w-xl flex-col gap-6">
         <Card>
           <Badge>{t(name)}</Badge>
           <p className="mt-3">{t(next)}</p>

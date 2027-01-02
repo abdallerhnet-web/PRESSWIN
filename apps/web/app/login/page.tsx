@@ -27,18 +27,18 @@ export default async function LoginPage({
     <PageShell title={t("Log in")} intro={t("Use your X account. No password and no crypto wallet needed.")}>
       {readSupabaseEnv() ? (
         <Card className="max-w-md">
-          <form action={loginWithX} className="flex flex-col gap-4">
+          <form action={loginWithX} className="flex flex-col gap-3">
             <input type="hidden" name="next" value={safeNextPath(next)} />
             {ref && (
-              <p role="alert" className="text-sm text-red-400">
+              <p role="alert" className="text-sm text-foreground font-semibold">
                 {t("X login did not finish.")} {t(LOGIN_ERRORS[ref])} (Ref: {ref})
               </p>
             )}
             <button type="submit" className={buttonVariants()}>{t("Continue with X")}</button>
           </form>
-          <p className="mt-4 text-sm text-muted">
-            {t("By continuing you agree to the")} <Link href="/terms" className="text-accent underline">{t("Terms")}</Link> {t("and")}{" "}
-            <Link href="/privacy" className="text-accent underline">{t("Privacy Policy")}</Link>
+          <p className="mt-3 text-sm text-muted">
+            {t("By continuing you agree to the")} <Link href="/terms" className="text-foreground underline">{t("Terms")}</Link> {t("and")}{" "}
+            <Link href="/privacy" className="text-foreground underline">{t("Privacy Policy")}</Link>
           </p>
         </Card>
       ) : (

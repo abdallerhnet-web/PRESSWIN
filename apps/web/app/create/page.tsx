@@ -27,7 +27,7 @@ export default async function CreatePage() {
       </Card>
       <Card className="mt-6 max-w-lg text-sm">
         <h2 className="font-semibold">{t("What happens next")}</h2>
-        <ol className="mt-2 list-decimal space-y-1 ps-5 text-muted">
+        <ol className="mt-2 list-decimal space-y-1 ps-6 text-muted">
           <li>{t("Publish. Your campaign gets its own page.")}</li>
           <li>{t("Lock the reward on that page. Entries open only then.")}</li>
           <li>{t("People enter with X until the closing time.")}</li>
