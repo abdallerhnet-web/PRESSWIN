@@ -6,7 +6,7 @@ import { isAcceptingEntries } from "@/lib/giveaway-input";
 export interface BoardRow {
   id: string;
   title: string;
-  amount: string;
+  amount: typeof PRIZE_LABEL;
   state: "Locked" | "Paid to winner" | "Returned";
   open: boolean;
   tx: string;
