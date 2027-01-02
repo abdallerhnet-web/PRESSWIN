@@ -34,7 +34,7 @@ export async function SiteHeader() {
           </Link>
           <LanguageSelect />
         </div>
-        <nav aria-label={t("Main")} className="-mx-2 flex flex-wrap text-sm text-muted">
+        <nav aria-label={t("Main")} className="-mx-2 flex overflow-x-auto whitespace-nowrap text-sm text-muted">
           {links.map((link) => (
             <Link key={link.href} href={link.href} className="flex min-h-11 shrink-0 items-center px-2 hover:text-foreground sm:px-3">
               {t(link.label)}

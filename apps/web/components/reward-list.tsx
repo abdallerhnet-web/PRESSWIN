@@ -27,8 +27,10 @@ export async function RewardList() {
       <h2 id="rewards" className="text-2xl font-bold tracking-tight sm:text-3xl">{t("Rewards")}</h2>
       <h3 className="mt-6 font-semibold">{t("Working today")}</h3>
       <List rewards={REWARD_TYPES.filter((r) => r.status === "live")} label={t("Testnet")} />
-      <h3 className="mt-8 font-semibold">{t("Roadmap: not available yet")}</h3>
-      <List rewards={REWARD_TYPES.filter((r) => r.status === "planned")} label={t("Planned")} />
+      <details className="mt-8">
+        <summary className="min-h-11 cursor-pointer font-semibold">{t("Roadmap: not available yet")}</summary>
+        <List rewards={REWARD_TYPES.filter((r) => r.status === "planned")} label={t("Planned")} />
+      </details>
     </section>
   );
 }
