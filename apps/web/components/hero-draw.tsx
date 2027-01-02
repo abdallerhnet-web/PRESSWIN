@@ -51,8 +51,8 @@ export function HeroDraw({ children }: { children: ReactNode }) {
       </p>
       <p className="mt-1 max-w-xs text-xs text-muted">{t("Demo only. No entry is made. Real draws use a public random number that anyone can check.")}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">{children}</div>
-      {/* The rays meet at the top. Drawn left to right in every language. */}
-      <svg aria-hidden dir="ltr" viewBox="0 0 360 120" className="fan mt-8 w-full">
+      {/* The rays meet at the top. Coordinates do not mirror in right-to-left languages. */}
+      <svg aria-hidden viewBox="0 0 360 120" className="fan mt-8 w-full">
         {Array.from({ length: RAYS }, (_, i) => (
           <polygon key={i} points={`180,0 ${i * 40},120 ${(i + 1) * 40},120`} data-odd={i % 2 === 1} data-lit={i === lit} data-won={i === winner} />
         ))}
